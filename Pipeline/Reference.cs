@@ -7,7 +7,8 @@ namespace Boom.Pipeline;
 
 [method: JsonConstructor]
 public readonly record struct Reference(string Source, long Offset, int Length, string Sha256,
-    string Format, string Scale, int Factor, int StartSeconds, int DurationSeconds, WuxLayout? Wux = null)
+    string Format, string Scale, int Factor, int StartSeconds, int DurationSeconds, WuxLayout? Wux = null,
+    Crop? Crop = null)
 {
     public const string VIDEO = "ogv", IMAGE = "png", AUDIO = "mp3";
     public const int MAX_BYTES = 128 * 1024 * 1024;
@@ -34,9 +35,24 @@ public readonly record struct Reference(string Source, long Offset, int Length, 
         if (Offset < ZERO || Length is < MIN or > MAX_BYTES || Format is not (VIDEO or IMAGE or AUDIO))
             throw new InvalidDataException("Unsupported format or byte range.");
 
+        _ValidateCrop();
         if (Scale is not (SMOOTH or PIXEL) || Factor is < MIN or > MAX_SCALE ||
             StartSeconds is < ZERO or > MAX_TIME || DurationSeconds is < MIN or > MAX_TIME)
             throw new InvalidDataException("Invalid filter or time range.");
+    }
+
+    private void _ValidateCrop()
+    {
+        if (Wux.HasValue && (Wux.Value.Encoding == WuxLayout.ATLAS) != Crop.HasValue)
+            throw new InvalidDataException("Only WUX texture atlases require a crop.");
+
+        if (Crop is not { } area)
+            return;
+
+        var width = Wux.HasValue ? TextureData.SIDE : TextureData.WIDTH;
+        var height = Wux.HasValue ? TextureData.SIDE : TextureData.HEIGHT;
+        if (Format != IMAGE || !area.Fits(width, height) || StartSeconds != ZERO)
+            throw new InvalidDataException("Expected a PNG region inside the source atlas.");
     }
 
     public byte[] Read(Stream rom, WuxReader? disc = null)

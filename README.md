@@ -74,6 +74,13 @@ It checks the requested payload against the reference SHA-256 before
 conversion. See [Cemu's FST implementation](https://github.com/cemu-project/Cemu/blob/main/src/Cafe/Filesystem/FST/FST.cpp)
 for background on disc partition layout.
 
+### Menu textures
+
+An optional `crop` selects a PNG region in a 512×256 RGBA8 CTPK texture
+on 3DS or a 1024×1024 BGRA8 compressed DDS atlas on Wii U. Coordinates
+use pixels from the upper left. The clockwise rotation runs after cropping
+and before scaling. All atlas inputs use the same slice hash checks as video.
+
 Only reference JSON belongs in `Assets/`. Keep ROMs, keys, temporary data
 (`private/`) and converted media (`Game/Generated/`) local and out of CI.
 The tests use synthetic bytes and validate the checked-in recipes without ROMs.

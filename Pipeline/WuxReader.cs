@@ -7,9 +7,9 @@ namespace Boom.Pipeline;
 [method: JsonConstructor]
 public readonly record struct WuxLayout(int TicketSector, int ClusterSector, string Encoding)
 {
-    public const string BINK = "bink", TGA = "tga";
+    public const string BINK = "bink", TGA = "tga", ATLAS = "dds-lz";
     private const int MIN_SECTOR = 1;
-    public bool Valid => TicketSector >= MIN_SECTOR && ClusterSector >= MIN_SECTOR && Encoding is BINK or TGA;
+    public bool Valid => TicketSector >= MIN_SECTOR && ClusterSector >= MIN_SECTOR && Encoding is BINK or TGA or ATLAS;
 }
 
 public sealed class WuxReader

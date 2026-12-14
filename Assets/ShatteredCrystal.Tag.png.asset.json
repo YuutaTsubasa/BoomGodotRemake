@@ -1,0 +1,18 @@
+{
+  "source": "Sonic Boom - Shattered Crystal (USA)-decrypted.cci",
+  "offset": 362685644,
+  "length": 524544,
+  "sha256": "866a9acb85d66016659e8a41f40c8635042468d247cccaff598ff41f85d502e6",
+  "format": "png",
+  "scale": "lanczos",
+  "factor": 1,
+  "startSeconds": 0,
+  "durationSeconds": 1,
+  "crop": {
+    "x": 80,
+    "y": 0,
+    "width": 352,
+    "height": 54,
+    "clockwise": false
+  }
+}

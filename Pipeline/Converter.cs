@@ -11,6 +11,8 @@ public static class Converter
     private const int SUCCESS = 0, EMPTY = 0;
     private static readonly string[] OPTIONS = ["-nostdin", "-v", "error"];
     private static readonly string[] MOVIE = ["-f", "moflex", "-i"], FILE = ["-i"];
+    private static readonly string[] HANDHELD = ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", "512x256", "-i"];
+    private static readonly string[] CONSOLE = ["-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1024x1024", "-i"];
     private static readonly string[] STILL = ["-frames:v", "1", "-an"];
     private static readonly string[] CLIP = ["-an", "-c:v", "libtheora", "-q:v", "7", "-pix_fmt", "yuv420p"];
     private static readonly string[] SOUND = ["-map", "0:a:0", "-vn", "-c:a", "libmp3lame"];
@@ -61,7 +63,8 @@ public static class Converter
         var stage = input + DOT + recipe.Format;
         try
         {
-            File.WriteAllBytes(input, bytes);
+            var data = recipe.Crop.HasValue ? TextureData.Decode(bytes, recipe.Wux.HasValue) : bytes;
+            File.WriteAllBytes(input, data);
             _Transcode(recipe, input, stage);
             File.Move(stage, output, true);
         }
@@ -85,7 +88,7 @@ public static class Converter
     private static void _Transcode(Reference recipe, string input, string output)
     {
         const string SEEK = "-ss", TIME = "-t", FILTER = "-vf", SCALE = "scale=iw*{0}:ih*{0}:flags={1}";
-        var filter = string.Format(SCALE, recipe.Factor, recipe.Scale);
+        var filter = recipe.Crop?.Filter() + string.Format(SCALE, recipe.Factor, recipe.Scale);
         string[] media = recipe.Format switch
         {
             Reference.AUDIO => SOUND,
@@ -97,7 +100,13 @@ public static class Converter
             throw new FileNotFoundException("Install mobipeg under .tools/mobipeg as described in README.");
 
         var info = new ProcessStartInfo(tool) { UseShellExecute = false, CreateNoWindow = true };
-        var demux = recipe.Wux.HasValue ? FILE : MOVIE;
+        var demux = (recipe.Crop.HasValue, recipe.Wux.HasValue) switch
+        {
+            (true, true) => CONSOLE,
+            (true, false) => HANDHELD,
+            (false, true) => FILE,
+            _ => MOVIE
+        };
         string[] args = [.. OPTIONS, .. demux, input, SEEK, recipe.StartSeconds.ToString(),
             TIME, recipe.DurationSeconds.ToString(), .. media, output];
         Array.ForEach(args, info.ArgumentList.Add);

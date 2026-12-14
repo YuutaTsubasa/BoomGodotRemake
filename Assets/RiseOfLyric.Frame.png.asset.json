@@ -1,0 +1,23 @@
+{
+  "source": "Sonic Boom - Rise of Lyric (USA) (En,Fr,Es).wux",
+  "wux": {
+    "ticketSector": 10,
+    "clusterSector": 503075,
+    "encoding": "dds-lz"
+  },
+  "offset": 158663059,
+  "length": 1817958,
+  "sha256": "f9a7e7f69a2ffa0424a8c01d82a86b917e4f904bfb9746fb1b45f83ce436af1f",
+  "format": "png",
+  "scale": "lanczos",
+  "factor": 1,
+  "startSeconds": 0,
+  "durationSeconds": 1,
+  "crop": {
+    "x": 0,
+    "y": 466,
+    "width": 269,
+    "height": 253,
+    "clockwise": false
+  }
+}
