@@ -5,7 +5,7 @@ This repository contains source and asset references only.
 
 ## Start the prototype
 
-Use PowerShell 7, .NET 11 and Godot 4.8 .NET. On Windows, place
+Use PowerShell 7.4+, .NET 11 and Godot 4.8 .NET. On Windows, place
 `Godot_v4.8-stable_mono_win64.zip` at the repository root or pass the path
 to a Godot .NET executable with `-Godot`.
 
@@ -22,7 +22,7 @@ conversion and shows animated landscapes in the game. All modes use dummy
 audio for now. Previews loop independently, including when off screen.
 
 Use Left/Right to choose a game, Enter to open its start screen and Enter
-again to select a slot. Confirm to play. Click a panel or slot to open it
+again to select a slot. Confirm to open the stage map. Click a panel or slot to open it
 directly. Esc or right-click goes back. During play it saves to the active
 slot and returns to the library. Closing the window while playing saves too.
 Open the same game and slot to resume. Saves live in `user://slots`.
@@ -34,6 +34,23 @@ Each title currently leads to a shared 16:9 movement test with a different
 background. Move with Left/Right and jump with Space. Progress records
 horizontal position, jump height, vertical velocity and rings. Original
 stages, characters and title-specific mechanics are still pending.
+
+Each new file opens a one-destination island map. Enter starts the opening
+movie, then the mission card and gameplay. Enter also skips individual
+cinematics. Clear the course to see the ending, review your rings, then
+return to the map for a replay. Leaving during a film restarts that film
+on resume. A missing cinematic falls back to a timed mission card.
+
+## Stage conversion
+
+On the first media build, Prepare-Stages.ps1 downloads a pinned, SHA-256
+checked [AssetLinks source archive](https://github.com/YuutaTsubasa/BoomTrilogyRemake/tree/0fa163acf285b5c6aa0953dbce94a1befc1ad2a2)
+and builds the converter under .tools. This requires tar and network
+access. Entries in Assets/Stages name a title, a link in that revision or
+an internal cartridge path, the conversion command and the local output.
+The image filename comes from the matching title's video reference.
+The converter runs locally. Only recipes go in Git. Use -NoMedia to skip
+both download and conversion.
 
 ## Local media
 

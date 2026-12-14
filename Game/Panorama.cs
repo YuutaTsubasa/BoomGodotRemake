@@ -45,6 +45,22 @@ internal sealed class Panorama(Title game)
             return ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
         }
 
+        const string STATUES = "Statues", FIRE = "Fire", FLAME = "Flame", SNOW = "Snow";
+        const string DECOR = "decor", FROST = "frost", HEAT = "heat", ART = "has_art";
+        if (Load(STATUES) is { } statues)
+        {
+            _material.SetShaderParameter(DECOR, statues);
+            _material.SetShaderParameter(ART, true);
+        }
+
+        if (Load(FLAME) is { } flame && Load(SNOW) is { } snow && Load(FIRE) is { } fire)
+        {
+            _material.SetShaderParameter(DECOR, flame);
+            _material.SetShaderParameter(FROST, snow);
+            _material.SetShaderParameter(HEAT, fire);
+            _material.SetShaderParameter(ART, true);
+        }
+
         Brand = Load(nameof(Brand));
         Tag = Load(nameof(Tag));
         Rise = Load(nameof(Rise));

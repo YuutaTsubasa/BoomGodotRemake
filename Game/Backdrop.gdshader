@@ -3,6 +3,10 @@ render_mode unshaded;
 
 uniform sampler2D media : source_color, filter_linear;
 uniform bool has_media;
+uniform bool has_art;
+uniform sampler2D decor : source_color, filter_linear;
+uniform sampler2D frost : source_color, filter_linear;
+uniform sampler2D heat : source_color, filter_linear;
 uniform int world;
 uniform int page;
 uniform vec2 panel_size;
@@ -80,6 +84,31 @@ vec3 islands(vec2 uv, float aspect, float t) {
     return col;
 }
 
+vec3 shrine(vec2 uv) {
+    vec2 p = (uv - vec2(.48,.47))*vec2(1.78,1.);
+    float d = length(p);
+    float a = atan(p.y,p.x) + .07*TIME;
+    float beam = pow(.5+.5*sin(17.*a + 2.*sin(11.*a)),5.);
+    vec2 left = vec2(.067+.772*uv.x,.295+.624*uv.y);
+    vec2 right = vec2(.601+.743*(uv.x-.48),.17+.76*uv.y);
+    vec4 stone = texture(decor,uv.x < .48 ? left : right);
+    float leftMask = smoothstep(.632,.707,left.y) * smoothstep(.39,.406,left.x);
+    if (uv.x < .48) { stone.a *= 1.-leftMask; }
+    vec3 base = mix(vec3(.01,.022,.23),stone.rgb*vec3(.84,1.26,1.96),stone.a);
+    vec3 glow = vec3(.25,.42,1.)*(.13+beam*.36)*max(0.,1.-d);
+    return base + glow + vec3(.78,.87,1.)*.025/(.009+d*d);
+}
+
+vec3 elements(vec2 uv) {
+    vec2 p = uv - vec2(.5,.46);
+    vec3 hero = texture(decor,vec2(.502,.502)+p*.70).rgb;
+    float f = uv.x + sin(uv.y*11.+TIME)*.018 + sin(uv.y*26.-TIME)*.008;
+    vec3 ice = texture(frost,vec2(uv.x*2.,fract(uv.y*.78+.10*sin(.7*TIME)+.11))).rgb;
+    vec3 fire = texture(heat,vec2(uv.x*1.34-.54,uv.y*.87+.06+.05*sin(TIME))).rgb;
+    vec3 split = mix(pow(ice,vec3(2.5))*vec3(.69,1.,1.34),fire*1.38,step(.5,f));
+    return mix(hero,split,smoothstep(.135,.34,abs(f-.5)));
+}
+
 void fragment() {
     float aspect = panel_size.x / panel_size.y;
     vec3 col;
@@ -93,9 +122,10 @@ void fragment() {
     }
     vec3 ink = vec3(.018,.043,.115);
     float dim = 0.;
-    if (page == 2 || page == 4) {
+    if (page == 2 || page == 3) {
+        if (has_art) { col = world == 1 ? shrine(UV) : elements(UV); }
         dim = world == 0 ? .35 : .12;
-    } else if (page == 3) {
+    } else if (page >= 4) {
         dim = .1;
     }
     COLOR = vec4(mix(col,ink,dim),1.);
