@@ -1,6 +1,10 @@
 /__ROM*/
 /private/
 /.tools/
+/.sentry-native/
+*.bk2
+*.tga
+*.h264
 *.zip
 *.key
 *.disckey
