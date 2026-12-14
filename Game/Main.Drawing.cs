@@ -31,6 +31,8 @@ public partial class Main
             case Page.Map:
                 _Map();
                 break;
+            case Page.Chase:
+            case Page.Encounter:
             case Page.Movie:
             case Page.Briefing:
             case Page.Outro:

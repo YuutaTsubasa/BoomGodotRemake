@@ -1,0 +1,6 @@
+{
+  "game": "RiseOfLyric",
+  "action": "cook-lyric-character",
+  "source": "rol.model.commando-swordsman",
+  "output": "Guardian.glb"
+}

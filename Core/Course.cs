@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace Boom.Core;
 
-public enum Item { Ring, Post, Spring, Enemy, Spikes, Ice, Mist, Crystal, Crate }
-public readonly record struct Marker(Item Kind, float X, float Height, string Name, float Lane = Run.ZERO);
+public enum Item { Ring, Post, Spring, Enemy, Spikes, Ice, Mist, Crystal, Crate, Chase, Encounter, Boost }
+public readonly record struct Marker(Item Kind, float X, float Height, string Name, float Lane = Run.ZERO, float Resume = Run.ZERO);
 public readonly record struct Controls(float Axis, bool Jump, bool Dash = false, bool Toggle = false, float Side = Run.ZERO);
 
 public sealed class Course
@@ -88,11 +88,14 @@ public sealed class Course
         var velocity = jump ? launch : run.Velocity - GRAVITY / FPS;
         var height = Math.Max(ZERO, run.Height + velocity / FPS);
         var jumps = jump ? run.Jumps + ONE : run.Jumps;
-        var speed = input.Dash ? BOOST : SPEED;
+        const float LAUNCH = 48;
+        var baseSpeed = input.Dash ? BOOST : SPEED;
+        var speed = run.Boost > ZERO ? LAUNCH : baseSpeed;
         var axis = Math.Clamp(input.Axis, -ONE, ONE);
         var lane = Math.Clamp(run.Lane + input.Side * LANE_SPEED / FPS, -SIDE, SIDE);
         return run with
         {
+            Boost = Math.Max(ZERO, run.Boost - ONE),
             X = Math.Clamp(run.X + axis * speed / FPS, ZERO, Length),
             Velocity = height == ZERO ? ZERO : velocity, Height = height,
             Jumps = height == ZERO ? ZERO : jumps, Guard = Math.Max(ZERO, run.Guard - ONE),
@@ -110,17 +113,30 @@ public sealed class Course
         if (marker.Kind == Item.Post)
             return run with { Checkpoint = Math.Max(run.Checkpoint, marker.X) };
 
+        if (marker.Kind is Item.Chase or Item.Encounter)
+            return run.Take(index) with
+            {
+                Phase = marker.Kind == Item.Chase ? Page.Chase : Page.Encounter,
+                X = marker.Resume, Checkpoint = marker.Resume, Height = ZERO, Velocity = ZERO, Jumps = ZERO, Lane = ZERO
+            };
+
         if (_Barrier(marker, run))
             return run with { X = previous.X };
 
         if (marker.Kind is Item.Ice or Item.Mist)
             return run.Take(index);
 
+        return _Contact(previous, run, input, marker, index);
+    }
+
+    private static Run _Contact(Run previous, Run run, Controls input, Marker marker, int index)
+    {
         if (Math.Abs(marker.Lane - run.Lane) > WIDTH || Math.Abs(marker.Height - run.Height) > REACH)
             return run;
 
         return marker.Kind switch
         {
+            Item.Boost => run.Take(index) with { Boost = FPS },
             Item.Ring => run.Take(index) with { Rings = run.Rings + ONE },
             Item.Crystal when input.Dash || run.Height > ZERO => run.Take(index) with { Shards = run.Shards + ONE },
             Item.Spring when run.Height == ZERO => run with { Velocity = SPRING, Jumps = ONE },

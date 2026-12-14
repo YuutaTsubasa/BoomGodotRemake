@@ -27,7 +27,7 @@ public sealed class EpisodeTests
     public void EachEpisodePageRestoresThroughTheSlot()
     {
         var storage = new Saves(Directory.CreateTempSubdirectory().FullName);
-        Array.ForEach(new[] { Page.Map, Page.Movie, Page.Briefing, Page.Playing, Page.Outro, Page.Results }, phase =>
+        Array.ForEach(new[] { Page.Map, Page.Movie, Page.Briefing, Page.Playing, Page.Chase, Page.Encounter, Page.Outro, Page.Results }, phase =>
         {
             var run = Run.NEW with { Phase = phase, Cleared = phase is Page.Outro or Page.Results };
             storage.Write(SLOTS.Key, run);

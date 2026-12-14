@@ -28,7 +28,7 @@ public partial class Main
     private void _ChangeScene()
     {
         const string OPEN = "res://Generated/{0}.Intro.ogv", END = "res://Generated/{0}.Outro.ogv";
-        const string NO_MEDIA = "--no-media";
+        const string CHASE = "res://Generated/{0}.Chase.ogv", FIGHT = "res://Generated/{0}.Encounter.ogv";
         _sceneTime = FIRST;
         if (_film != null)
         {
@@ -38,10 +38,17 @@ public partial class Main
             _film = null;
         }
 
-        if (State.Page is not (Page.Movie or Page.Outro) || OS.GetCmdlineUserArgs().Contains(NO_MEDIA))
+        if (State.Page is not (Page.Movie or Page.Outro or Page.Chase or Page.Encounter) || !Media)
             return;
 
-        var path = string.Format(State.Page == Page.Movie ? OPEN : END, State.Game);
+        var film = State.Page switch
+        {
+            Page.Chase => CHASE,
+            Page.Encounter => FIGHT,
+            Page.Outro => END,
+            _ => OPEN
+        };
+        var path = string.Format(film, State.Game);
         if (!Godot.FileAccess.FileExists(path))
             return;
 
@@ -62,7 +69,7 @@ public partial class Main
     {
         const double DURATION = 3.5;
         _sceneTime += delta;
-        if (_film != null || _sceneTime < DURATION || State.Page is not (Page.Movie or Page.Briefing or Page.Outro))
+        if (_film != null || _sceneTime < DURATION || State.Page is not (Page.Movie or Page.Briefing or Page.Outro or Page.Chase or Page.Encounter))
             return;
 
         _MovieEnded();

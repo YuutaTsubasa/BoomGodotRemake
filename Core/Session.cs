@@ -1,7 +1,7 @@
 namespace Boom.Core;
 
 public enum Title { RiseOfLyric, ShatteredCrystal, FireAndIce }
-public enum Page { Library, Start, Slots, ConfirmDelete, Map, Movie, Briefing, Playing, Outro, Results }
+public enum Page { Library, Start, Slots, ConfirmDelete, Map, Movie, Briefing, Playing, Outro, Results, Chase, Encounter }
 [method: System.Text.Json.Serialization.JsonConstructor]
 public readonly record struct SaveKey(Title Game, int Slot);
 
@@ -28,6 +28,7 @@ public readonly record struct Session(Title Game, Page Page, int Slot, Run Run)
         Page.Map => Enter(Run.NEW with { Cleared = Run.Cleared, Best = Run.Best }, Page.Movie),
         Page.Movie => Enter(Run, Page.Briefing),
         Page.Briefing => Enter(Run, Page.Playing),
+        Page.Chase or Page.Encounter => Enter(Run, Page.Playing),
         Page.Outro => Enter(Run, Page.Results),
         Page.Results => Enter(Run, Page.Map),
         Page.ConfirmDelete => this with { Page = Page.Slots },
