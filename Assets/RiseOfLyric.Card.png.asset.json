@@ -14,10 +14,10 @@
   "startSeconds": 0,
   "durationSeconds": 1,
   "crop": {
-    "x": 4,
-    "y": 2,
-    "width": 260,
-    "height": 447,
+    "x": 11,
+    "y": 0,
+    "width": 264,
+    "height": 466,
     "clockwise": false
   }
 }

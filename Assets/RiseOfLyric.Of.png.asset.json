@@ -5,19 +5,19 @@
     "clusterSector": 503075,
     "encoding": "dds-lz"
   },
-  "offset": 158663059,
-  "length": 1817958,
-  "sha256": "f9a7e7f69a2ffa0424a8c01d82a86b917e4f904bfb9746fb1b45f83ce436af1f",
+  "offset": 160481064,
+  "length": 2625840,
+  "sha256": "2addb82298403cb268580e0ed6facf595859c1e5b944e9bd64089b488c72f2fb",
   "format": "png",
   "scale": "lanczos",
   "factor": 1,
   "startSeconds": 0,
   "durationSeconds": 1,
   "crop": {
-    "x": 0,
-    "y": 466,
-    "width": 269,
-    "height": 253,
+    "x": 637,
+    "y": 975,
+    "width": 68,
+    "height": 42,
     "clockwise": false
   }
 }

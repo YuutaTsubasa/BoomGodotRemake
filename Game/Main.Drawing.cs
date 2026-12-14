@@ -5,33 +5,27 @@ namespace Boom;
 
 public partial class Main
 {
-    private const string BRAND = "SONIC", BOOM = "BOOM", SELECT = "SELECT A GAME";
-    private const string START = "PRESS START", CHOOSE = "SELECT A SAVE", NUMBER = "0{0}";
-    private const string MOVE = "←   →    Select", OPEN = "Enter    Confirm", RETURN = "Esc    Back";
-    private const string EXIT = "Esc    Save & exit", PLAY = "←   →    Move          Space    Jump";
-    private const int SMALL = 18, MEDIUM = 24, LARGE = 38, HERO = 64, FOOT = 684;
-    private const float PADDING = 40, FULL = -1;
+    private const int SMALL = 21, MEDIUM = 29, LARGE = 38, PADDING = 44;
+    private const float FULL = -1, CENTER = WIDTH * HALF;
     private static readonly string[] NAMES = ["RISE OF LYRIC", "SHATTERED CRYSTAL", "FIRE & ICE"];
-    private static readonly string[] HEADS = ["RISE OF", "SHATTERED", "FIRE"];
-    private static readonly string[] TAILS = ["LYRIC", "CRYSTAL", "& ICE"];
-    private static readonly string[] PLATFORM = ["Wii U", "Nintendo 3DS", "Nintendo 3DS"];
-    private static readonly Color INK = new("07132b"), GOLD = new("ffe045"), WHITE = Colors.White, MIST = new("aac7dd");
+    private static readonly Color INK = new("0f2034"), GOLD = new("ffd452"), WHITE = Colors.White, MIST = new("d0e1ee");
     private static readonly Color[] ACCENTS = [new("57ffdc"), new("ecafff"), new("ffb050")];
-    private static readonly SystemFont BOLD = new() { FontNames = ["Arial Black", "Segoe UI", "DejaVu Sans"], FontWeight = 900, FontItalic = true };
-    private static readonly SystemFont TEXT = new() { FontNames = ["Segoe UI", "DejaVu Sans"], FontWeight = 650 };
+    private static readonly SystemFont BOLD = new() { FontNames = ["Arial Black", "Segoe UI"], FontWeight = 900, FontItalic = true };
+    private static readonly SystemFont TEXT = new() { FontNames = ["Bahnschrift", "Segoe UI", "DejaVu Sans"], FontWeight = 600 };
 
     public override void _Draw()
     {
-        const int ERROR_Y = 610;
+        const int ERROR_Y = 642;
         switch (State.Page)
         {
             case Page.Library:
-                _Carousel();
+                Array.ForEach(_panels, _Card);
                 break;
             case Page.Start:
                 _Start();
                 break;
             case Page.Slots:
+            case Page.ConfirmDelete:
                 _Slots();
                 break;
             case Page.Playing:
@@ -43,103 +37,102 @@ public partial class Main
         if (_error == null)
             return;
 
-        _Label(_error, PADDING, ERROR_Y, MEDIUM, GOLD);
+        _Label(_error, PADDING, ERROR_Y, SMALL, GOLD);
     }
 
     private void _Label(string caption, float x, float y, int size, Color color, bool bold = false) =>
         DrawString(bold ? BOLD : TEXT, new(x, y), caption, HorizontalAlignment.Left, FULL, size, color);
 
-    private void _Brand()
+    private void _Centered(string caption, float x, float y, int size, Color color, bool bold = false)
     {
-        const int SECOND = 183, BASE = 58;
-        _Label(BRAND, PADDING, BASE, LARGE, WHITE, true);
-        _Label(BOOM, SECOND, BASE, LARGE, GOLD, true);
-    }
-
-    private void _Carousel()
-    {
-        const int HEADER_X = 1050, HEADER_Y = 54;
-        DrawRect(new(FIRST, FIRST, WIDTH, TOP), INK);
-        _Brand();
-        _Label(SELECT, HEADER_X, HEADER_Y, SMALL, WHITE, true);
-        Array.ForEach(_panels, _Card);
+        var font = bold ? BOLD : TEXT;
+        var width = font.GetStringSize(caption, fontSize: size).X;
+        _Label(caption, x - width * HALF, y, size, color, bold);
     }
 
     private void _Card(Panorama panel)
     {
-        const int INSET = 27, TAB = 58, BADGE_Y = 144, BADGE_W = 61, BADGE_H = 42, SHIFT = 11;
-        const int BASE = 506, SUB = 563, LIGHT = 6, LINE = 594, SMALLER = 34, BIG = 54, LIMIT = 465;
-        const float DIM = 0.31f;
-        var index = (int)panel.Game;
-        var active = panel.Game == State.Game;
+        const float DIM = 0.32f, MARGIN = 0.94f, LOGO_Y = 345;
         var box = panel.Surface.GetRect();
-        var x = box.Position.X + INSET;
-        if (!active)
+        _Logo(panel, box.GetCenter().X, LOGO_Y, box.Size.X * MARGIN);
+        if (panel.Game != State.Game)
+        {
             DrawRect(box, new Color(INK, DIM));
-
-        var accent = active ? GOLD : ACCENTS[index];
-        DrawRect(new(x, TOP + INSET, BADGE_W, BADGE_H), accent);
-        _Label(string.Format(NUMBER, index + STEP), x + SHIFT, BADGE_Y, MEDIUM, INK, true);
-        _Label(PLATFORM[index], x, LINE, SMALL, accent);
-        var size = box.Size.X > LIMIT ? LARGE : SMALLER;
-        _Label(HEADS[index], x, BASE, size, WHITE, true);
-        _Label(TAILS[index], x, SUB, BIG, WHITE, true);
-        if (!active)
             return;
+        }
 
-        DrawRect(box, GOLD, false, LIGHT);
-        var right = box.End.X;
-        DrawColoredPolygon([new(right - TAB, BOTTOM), new(right, BOTTOM - TAB), new(right, BOTTOM)], GOLD);
+        DrawRect(new(box.Position.X, BOTTOM - GAP, box.Size.X, GAP), GOLD);
     }
 
     private void _Start()
     {
-        const int BASE = 446, BUTTON = 501, SIZE = 289, HIGH = 69, OFFSET = 30, TEXT_Y = 546;
-        const float PULSE = 3.5f, LIGHT = 0.15f;
-        _Brand();
-        _Label(NAMES[(int)State.Game], PADDING, BASE, HERO, WHITE, true);
-        DrawRect(new(PADDING, BUTTON, SIZE, HIGH), GOLD.Lerp(WHITE, LIGHT + LIGHT * Mathf.Sin(_time * PULSE)));
-        _Label(START, PADDING + OFFSET, TEXT_Y, MEDIUM, INK, true);
+        const float LOGO_Y = 301, SIZE = 662;
+        _Logo(_panels[(int)State.Game], CENTER, LOGO_Y, SIZE);
     }
 
-    private static Rect2 _SlotRect(int slot)
+    private void _Logo(Panorama panel, float center, float middle, float width)
     {
-        const int HORIZONTAL = 402, Y = 293, W = 388, H = 186;
-        return new(PADDING + slot * HORIZONTAL, Y, W, H);
-    }
-
-    private void _Slots()
-    {
-        const int CAPTION = 192, HEADING = 244, OFFSET = 32, BASE = 93, STATUS = 146;
-        _Brand();
-        _Label(NAMES[(int)State.Game], PADDING, CAPTION, MEDIUM, ACCENTS[(int)State.Game], true);
-        _Label(CHOOSE, PADDING, HEADING, LARGE, WHITE, true);
-        Array.ForEach(SLOTS, index =>
+        const float OFFSET = 0.25f, MARK = 0.412f, SUB_Y = 0.39f, SUB_H = 0.132f;
+        const float FIRE_X = 0.304f, FIRE_Y = 0.316f, FIRE_W = 0.67f, FIRE_H = 0.177f;
+        var x = center - width * HALF;
+        var y = middle - width * OFFSET;
+        if (panel.Brand == null)
         {
-            var box = _SlotRect(index);
-            var active = index == State.Slot;
-            DrawRect(box, active ? GOLD : INK);
-            var x = box.Position.X + OFFSET;
-            _Label(string.Format(NUMBER, index + STEP), x, box.Position.Y + BASE, HERO, active ? INK : WHITE, true);
-            _Label(_previews[index], x, box.Position.Y + STATUS, MEDIUM, active ? INK : MIST);
-        });
+            _Fallback(panel.Game, center, middle, width);
+            return;
+        }
+
+        if (panel.Game == Title.RiseOfLyric)
+        {
+            _Rise(panel, x, y, width);
+            return;
+        }
+
+        DrawTextureRect(panel.Brand, new(x, y, width, width * MARK), false);
+        var sub = panel.Game == Title.FireAndIce
+            ? new Rect2(x + width * FIRE_X, y + width * FIRE_Y, width * FIRE_W, width * FIRE_H)
+            : new Rect2(x, y + width * SUB_Y, width, width * SUB_H);
+        if (panel.Tag == null)
+            return;
+
+        DrawTextureRect(panel.Tag, sub, false);
     }
 
-    private void _Footer()
+    private void _Rise(Panorama panel, float x, float y, float width)
     {
-        const int RIGHT_EDGE = 1030, PREVIOUS = 838;
-        DrawRect(new(FIRST, BOTTOM, WIDTH, HEIGHT - BOTTOM), INK);
-        var playing = State.Page == Page.Playing;
-        if (State.Page is Page.Slots or Page.Library)
-            _Label(MOVE, PADDING, FOOT, SMALL, MIST);
+        const float DESIGN_WIDTH = 654;
+        const int SONIC = 115, B_Y = 84, FIRST_X = 166, FIRST_Y = 111, SECOND_X = 339, SECOND_Y = 113;
+        const int M_X = 440, M_Y = 94, RISE_X = 85, LYR_X = 321, LINE = 267, OF_X = 282, OF_Y = 284;
+        const float OF_SCALE = 0.57f, SUB_SCALE = 0.95f;
+        var scale = width / DESIGN_WIDTH;
+        void DrawPart(Texture2D? texture, float left, float top, float ratio = STEP)
+        {
+            if (texture == null)
+                return;
 
-        if (playing)
-            _Label(PLAY, PADDING, FOOT, SMALL, MIST);
+            var point = new Vector2(x + left * scale, y + top * scale);
+            DrawTextureRect(texture, new(point, texture.GetSize() * scale * ratio), false);
+        }
 
-        if (State.Page is Page.Start or Page.Slots)
-            _Label(RETURN, PREVIOUS, FOOT, SMALL, WHITE);
+        DrawPart(panel.Brand, SONIC, FIRST);
+        DrawPart(panel.B, FIRST, B_Y);
+        DrawPart(panel.M, M_X, M_Y);
+        DrawPart(panel.SecondO, SECOND_X, SECOND_Y);
+        DrawPart(panel.FirstO, FIRST_X, FIRST_Y);
+        DrawPart(panel.Rise, RISE_X, LINE, SUB_SCALE);
+        DrawPart(panel.Of, OF_X, OF_Y, OF_SCALE);
+        DrawPart(panel.Lyric, LYR_X, LINE, SUB_SCALE);
+    }
 
-        _Label(playing ? EXIT : OPEN, RIGHT_EDGE, FOOT, SMALL, GOLD);
+    private void _Fallback(Title game, float center, float middle, float width)
+    {
+        const string SONIC = "SONIC", BOOM = "BOOM";
+        const float HEAD = 0.135f, BODY = 0.225f, SUB = 0.06f, BASE = 0.12f, LAST = 0.20f;
+        const float LIFT = 0.07f, DARK = 0.62f, PLATE = 0.29f;
+        DrawRect(new(center - width * HALF, middle - width * PLATE, width, width * PLATE / HALF), new Color(INK, DARK));
+        _Centered(SONIC, center, middle - width * LIFT, (int)(width * HEAD), GOLD, true);
+        _Centered(BOOM, center, middle + width * BASE, (int)(width * BODY), WHITE, true);
+        _Centered(NAMES[(int)game], center, middle + width * LAST, (int)(width * SUB), ACCENTS[(int)game], true);
     }
 
     private void _Stage()

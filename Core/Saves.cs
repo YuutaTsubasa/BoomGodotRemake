@@ -12,6 +12,13 @@ public sealed class Saves(string directory)
 
     public string PathFor(SaveKey key) => Path.Combine(directory, string.Format(NAME, key.Game, key.Slot));
 
+    public void Archive(SaveKey key)
+    {
+        const string BACKUP = ".deleted";
+        var path = PathFor(key);
+        File.Move(path, path + BACKUP, true);
+    }
+
     public Run? Read(SaveKey key)
     {
         var path = PathFor(key);
