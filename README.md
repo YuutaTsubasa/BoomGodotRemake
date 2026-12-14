@@ -3,6 +3,35 @@
 A single-screen Godot C# project for Rise of Lyric, Shattered Crystal and Fire & Ice.
 This repository contains source and asset references only.
 
+## Start the prototype
+
+Use PowerShell 7, .NET 11 and Godot 4.8 .NET. On Windows, place
+`Godot_v4.8-stable_mono_win64.zip` at the repository root or pass the path
+to a Godot .NET executable with `-Godot`.
+
+```powershell
+./Start.ps1
+./Start.ps1 -Editor
+./Start.ps1 -Smoke
+./Start.ps1 -NoMedia
+```
+
+The script prepares local assets before launching Godot. Smoke mode runs
+the three menu paths headlessly with disposable save slots. NoMedia skips
+conversion and shows animated landscapes in the game. All modes use dummy
+audio for now. Previews loop independently, including when off screen.
+
+Use Left/Right to choose a game, Enter to open its start screen and Enter
+again to select a slot. Confirm to play. Click a panel or slot to open it
+directly. Esc or right-click goes back. During play it saves to the active
+slot and returns to the library. Closing the window while playing saves too.
+Open the same game and slot to resume. Saves live in `user://slots`.
+
+Each title currently leads to a shared 16:9 movement test with a different
+background. Move with Left/Right and jump with Space. Progress records
+horizontal position, jump height, vertical velocity and rings. Original
+stages, characters and title-specific mechanics are still pending.
+
 ## Local media
 
 Use .NET 11 and FFmpeg with MOFLEX, MobiClip, libtheora and PNG support.
