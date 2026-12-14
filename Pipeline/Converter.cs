@@ -17,6 +17,7 @@ public static class Converter
 
     public static void Build(string path)
     {
+        const string STAMP = ".digest";
         var recipe = Reference.Load(path);
         recipe.Validate();
         var name = Path.GetFileName(path)[..^SUFFIX.Length];
@@ -33,6 +34,21 @@ public static class Converter
         using var rom = File.OpenRead(source);
         var disc = recipe.Wux is { } layout ? _OpenDisc(rom, layout, source) : null;
         var bytes = recipe.Read(rom, disc);
+        var output = Path.Combine(OUTPUT, name);
+        var cache = new MediaCache(Path.Combine(TEMP, name + STAMP), output);
+        if (cache.Matches(recipe))
+        {
+            Console.WriteLine($"Reusing {name}.");
+            return;
+        }
+
+        _Convert(recipe, bytes, output);
+        cache.Record(recipe);
+        Console.WriteLine($"Built {name}.");
+    }
+
+    private static void _Convert(Reference recipe, byte[] bytes, string output)
+    {
         var suffix = recipe.Wux?.Encoding switch
         {
             WuxLayout.BINK => BINK,
@@ -47,8 +63,7 @@ public static class Converter
         {
             File.WriteAllBytes(input, bytes);
             _Transcode(recipe, input, stage);
-            File.Move(stage, Path.Combine(OUTPUT, name), true);
-            Console.WriteLine($"Built {name}.");
+            File.Move(stage, output, true);
         }
         finally
         {

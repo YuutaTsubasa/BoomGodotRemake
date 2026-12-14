@@ -40,6 +40,28 @@ public sealed class ReferenceTests
     }
 
     [TestMethod]
+    public void CacheRequiresIntactOutputAndMatchingSettings()
+    {
+        const string NAME = "example.ogv", STAMP = "example.digest";
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var output = Path.Combine(folder, NAME);
+        var stamp = Path.Combine(folder, STAMP);
+        var cache = new MediaCache(stamp, output);
+        Assert.IsFalse(cache.Matches(SAMPLE));
+        File.WriteAllBytes(output, EXPECTED);
+        Assert.IsFalse(cache.Matches(SAMPLE));
+        cache.Record(SAMPLE);
+        Assert.IsTrue(cache.Matches(SAMPLE));
+        Assert.IsFalse(cache.Matches(SAMPLE with { StartSeconds = DURATION }));
+        File.WriteAllBytes(output, SOURCE);
+        Assert.IsFalse(cache.Matches(SAMPLE));
+        File.Delete(output);
+        Assert.IsFalse(cache.Matches(SAMPLE));
+        File.Delete(stamp);
+        Directory.Delete(folder);
+    }
+
+    [TestMethod]
     public void ParsesCheckedInRecipes()
     {
         const string PATH = "../../../../Assets", PATTERN = "*.asset.json";

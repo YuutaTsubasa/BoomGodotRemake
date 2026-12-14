@@ -45,6 +45,9 @@ dotnet run --project Pipeline
 Place your own decrypted US 3DS images in `__ROMs__/` using the filenames in
 `Assets/*.asset.json`. Missing sources are skipped. Existing outputs remain
 available if you later move a source. A mismatched byte range stops the build.
+When the source is present it is verified on every run. The pipeline skips
+transcoding if the recipe and output both match a local digest in `private/`.
+Delete the corresponding `.digest` file to force a fresh conversion.
 
 Each 3DS reference describes a MOFLEX stream by byte offset, length and SHA-256.
 The output filename is the reference name without `.asset.json`. The converter
