@@ -1,5 +1,6 @@
 <Project Sdk="MSTest.Sdk/4.5.3">
   <ItemGroup>
+    <ProjectReference Include="../Core/Boom.Core.csproj" />
     <ProjectReference Include="../Pipeline/Boom.Pipeline.csproj" />
   </ItemGroup>
 </Project>

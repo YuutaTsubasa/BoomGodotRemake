@@ -1,0 +1,38 @@
+namespace Boom.Core;
+
+public enum Title { RiseOfLyric, ShatteredCrystal, FireAndIce }
+public enum Page { Library, Start, Slots, Playing }
+[method: System.Text.Json.Serialization.JsonConstructor]
+public readonly record struct SaveKey(Title Game, int Slot);
+
+public readonly record struct Session(Title Game, Page Page, int Slot, Run Run)
+{
+    public const int SLOTS = 3;
+    private const int FIRST = 0;
+    private static readonly int COUNT = Enum.GetValues<Title>().Length;
+    public static readonly Session INITIAL = new(Title.RiseOfLyric, Page.Library, FIRST, Run.NEW);
+    public SaveKey Key => new(Game, Slot);
+
+    public Session Move(int direction) => Page switch
+    {
+        Page.Library => this with { Game = (Title)_Wrap((int)Game, direction, COUNT), Slot = FIRST },
+        Page.Slots => this with { Slot = _Wrap(Slot, direction, SLOTS) },
+        _ => this
+    };
+
+    public Session Accept(Run? saved = null) => Page switch
+    {
+        Page.Library => this with { Page = Page.Start },
+        Page.Start => this with { Page = Page.Slots },
+        Page.Slots => this with { Page = Page.Playing, Run = saved ?? Run.NEW },
+        _ => this
+    };
+
+    public Session Back() => Page switch
+    {
+        Page.Slots => this with { Page = Page.Start },
+        _ => this with { Page = Page.Library, Run = Run.NEW }
+    };
+
+    private static int _Wrap(int value, int direction, int count) => (value + count + Math.Sign(direction)) % count;
+}
