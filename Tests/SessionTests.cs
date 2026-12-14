@@ -63,6 +63,29 @@ public sealed class SessionTests
     }
 
     [TestMethod]
+    public void DeletionNeedsConfirmationAndKeepsOtherSlots()
+    {
+        var saves = new Saves(Directory.CreateTempSubdirectory().FullName);
+        var store = new Library(saves);
+        store.Accept();
+        store.Accept();
+        store.RequestDelete();
+        Assert.AreEqual(Page.Slots, store.Current.Page);
+        saves.Write(store.Current.Key, Run.NEW);
+        saves.Write(new(store.Current.Game, SECOND), Run.NEW);
+        store.RequestDelete();
+        Assert.AreEqual(Page.ConfirmDelete, store.Current.Page);
+        store.Back();
+        Assert.AreEqual(Run.NEW, store.Preview(FIRST));
+        store.RequestDelete();
+        store.Move(SECOND);
+        store.Accept();
+        Assert.AreEqual(Page.Slots, store.Current.Page);
+        Assert.IsNull(store.Preview(FIRST));
+        Assert.AreEqual(Run.NEW, store.Preview(SECOND));
+    }
+
+    [TestMethod]
     public void FailedSaveKeepsTheSessionPlayable()
     {
         var file = Path.GetTempFileName();

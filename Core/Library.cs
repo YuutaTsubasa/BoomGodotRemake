@@ -11,8 +11,19 @@ public sealed class Library(Saves saves)
 
     public void Accept()
     {
+        if (Current.Page == Page.ConfirmDelete)
+            saves.Archive(Current.Key);
+
         var snapshot = Current.Page == Page.Slots ? saves.Read(Current.Key) : null;
         _Publish(Current.Accept(snapshot));
+    }
+
+    public void RequestDelete()
+    {
+        if (Current.Page != Page.Slots || saves.Read(Current.Key) == null)
+            return;
+
+        _Publish(Current with { Page = Page.ConfirmDelete });
     }
 
     public void Tick(float axis, bool jump)

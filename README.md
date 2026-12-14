@@ -26,6 +26,9 @@ again to select a slot. Confirm to play. Click a panel or slot to open it
 directly. Esc or right-click goes back. During play it saves to the active
 slot and returns to the library. Closing the window while playing saves too.
 Open the same game and slot to resume. Saves live in `user://slots`.
+Esc at the library exits the game. On the file screen, Y requests deletion
+of the selected save. Confirm with Enter or cancel with Esc. Each slot
+retains its last deleted snapshot as a local `.deleted` backup.
 
 Each title currently leads to a shared 16:9 movement test with a different
 background. Move with Left/Right and jump with Space. Progress records
@@ -66,13 +69,20 @@ in `.tools/mobipeg/`. The ZIP SHA-256 is
 `54c432fae980c6ad58efb8ce642a9d1cafd5837e60b7bf49d2fc9a7e40ca674f`.
 Use the normal FFmpeg on PATH for TGA and MOFLEX.
 
-The WUX references select the title screen background movie and TV boot
-art. Sector numbers refer to the logical disc, and byte offsets refer to
+The WUX references select two sections of the title background movie,
+TV boot art, logo parts and save cards. Sector numbers refer to the logical disc, and byte offsets refer to
 the cluster payload excluding hash headers. The reader supports the
 specified edition's sector-aligned ticket and hashed content layout only.
 It checks the requested payload against the reference SHA-256 before
 conversion. See [Cemu's FST implementation](https://github.com/cemu-project/Cemu/blob/main/src/Cafe/Filesystem/FST/FST.cpp)
 for background on disc partition layout.
+
+### Menu textures
+
+An optional `crop` selects a PNG region in a 512×256 RGBA8 CTPK texture
+on 3DS or a 1024×1024 BGRA8 compressed DDS atlas on Wii U. Coordinates
+use pixels from the upper left. The clockwise rotation runs after cropping
+and before scaling. All atlas inputs use the same slice hash checks as video.
 
 Only reference JSON belongs in `Assets/`. Keep ROMs, keys, temporary data
 (`private/`) and converted media (`Game/Generated/`) local and out of CI.

@@ -92,11 +92,9 @@ void fragment() {
         col = islands(UV,aspect,TIME);
     }
     vec3 ink = vec3(.018,.043,.115);
-    float dim = smoothstep(.34,.95, UV.y)*.94;
-    if (page == 1) {
-        dim = .18 + .79*smoothstep(.23,1.,UV.y);
-    } else if (page == 2) {
-        dim = .73;
+    float dim = 0.;
+    if (page == 2 || page == 4) {
+        dim = world == 0 ? .35 : .12;
     } else if (page == 3) {
         dim = .1;
     }

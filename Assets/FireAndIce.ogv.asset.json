@@ -6,6 +6,6 @@
   "format": "ogv",
   "scale": "lanczos",
   "factor": 2,
-  "startSeconds": 25,
+  "startSeconds": 10,
   "durationSeconds": 10
 }

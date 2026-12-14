@@ -11,8 +11,20 @@ internal sealed class Panorama(Title game)
     private const float SILENT = -80;
     private readonly ShaderMaterial _material = new() { Shader = GD.Load<Shader>(SHADER) };
     private VideoStreamPlayer? _player;
+    private VideoStreamPlayer? _slots;
     private Texture2D? _poster;
     public Title Game => game;
+    public Texture2D? Brand { get; private set; }
+    public Texture2D? Tag { get; private set; }
+    public Texture2D? Rise { get; private set; }
+    public Texture2D? Lyric { get; private set; }
+    public Texture2D? Card { get; private set; }
+    public Texture2D? Saved { get; private set; }
+    public Texture2D? B { get; private set; }
+    public Texture2D? FirstO { get; private set; }
+    public Texture2D? SecondO { get; private set; }
+    public Texture2D? M { get; private set; }
+    public Texture2D? Of { get; private set; }
     public ColorRect Surface { get; } = new()
     {
         ShowBehindParent = true,
@@ -26,28 +38,52 @@ internal sealed class Panorama(Title game)
         if (noMedia)
             return;
 
+        const string SLOT_CLIP = ".Slots", DOT = ".";
+        Texture2D? Load(string part)
+        {
+            var path = string.Format(STILL, game + DOT + part);
+            return ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+        }
+
+        Brand = Load(nameof(Brand));
+        Tag = Load(nameof(Tag));
+        Rise = Load(nameof(Rise));
+        Lyric = Load(nameof(Lyric));
+        Card = Load(nameof(Card));
+        Saved = Load(nameof(Saved));
+        B = Load(nameof(B));
+        FirstO = Load(nameof(FirstO));
+        SecondO = Load(nameof(SecondO));
+        M = Load(nameof(M));
+        Of = Load(nameof(Of));
         var poster = string.Format(STILL, game);
         if (ResourceLoader.Exists(poster))
             _poster = GD.Load<Texture2D>(poster);
 
-        var movie = string.Format(CLIP, game);
-        if (!Godot.FileAccess.FileExists(movie))
-            return;
+        _player = _Play(string.Format(CLIP, game));
+        _slots = _Play(string.Format(CLIP, game + SLOT_CLIP));
+    }
 
-        _player = new VideoStreamPlayer
+    private VideoStreamPlayer? _Play(string movie)
+    {
+        if (!Godot.FileAccess.FileExists(movie))
+            return null;
+
+        var player = new VideoStreamPlayer
         {
             Stream = new VideoStreamTheora { File = movie },
             Loop = true, Expand = true, VolumeDb = SILENT,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        Surface.GetParent().AddChild(_player);
-        _player.Play();
+        Surface.GetParent().AddChild(player);
+        player.Play();
+        return player;
     }
 
     public void Display(Session state)
     {
         var preview = state.Page is Page.Library or Page.Start;
-        var texture = preview ? _player?.GetVideoTexture() ?? _poster : _poster;
+        var texture = (preview ? _player : _slots)?.GetVideoTexture() ?? _poster;
         _material.SetShaderParameter(HAS_MEDIA, texture != null && state.Page != Page.Playing);
         if (texture != null)
             _material.SetShaderParameter(MEDIA, texture);

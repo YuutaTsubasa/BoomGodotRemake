@@ -1,0 +1,18 @@
+{
+  "source": "Sonic Boom - Fire & Ice (USA) (En,Fr,Es)-decrypted.cci",
+  "offset": 1551135572,
+  "length": 524544,
+  "sha256": "2b9011720f59edc4541ddb9de35ee224c9207a8e82cf1d6c394e0af78ab763b4",
+  "format": "png",
+  "scale": "lanczos",
+  "factor": 1,
+  "startSeconds": 0,
+  "durationSeconds": 1,
+  "crop": {
+    "x": 150,
+    "y": 10,
+    "width": 352,
+    "height": 146,
+    "clockwise": false
+  }
+}
