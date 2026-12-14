@@ -46,12 +46,30 @@ Place your own decrypted US 3DS images in `__ROMs__/` using the filenames in
 `Assets/*.asset.json`. Missing sources are skipped. Existing outputs remain
 available if you later move a source. A mismatched byte range stops the build.
 
-Each reference describes a MOFLEX stream by byte offset, length and SHA-256.
+Each 3DS reference describes a MOFLEX stream by byte offset, length and SHA-256.
 The output filename is the reference name without `.asset.json`. The converter
 seeks in seconds, scales video by an integer factor (1–4) using `lanczos` or
 `neighbor`, and writes one PNG frame or a silent OGV loop. MP3 selects the
-first audio stream and ignores spatial settings. The four included references
-sample the two 3DS intros. Wii U disc media is not supported yet.
+first audio stream and ignores spatial settings. The 3DS references sample
+the two intro movies.
+
+### Rise of Lyric
+
+For the US Wii U image, place the WUX and its matching `.disckey` with the
+same base name in `__ROMs__/`, along with your own `wiiu-common.key`.
+Both key files are 16 bytes. Keep them local. For Bink 2 video, put
+`ffmpeg.exe` from [mobipeg v4.7 for Windows x64](https://github.com/quatric/mobipeg/releases/tag/v4.7)
+in `.tools/mobipeg/`. The ZIP SHA-256 is
+`54c432fae980c6ad58efb8ce642a9d1cafd5837e60b7bf49d2fc9a7e40ca674f`.
+Use the normal FFmpeg on PATH for TGA and MOFLEX.
+
+The WUX references select the title screen background movie and TV boot
+art. Sector numbers refer to the logical disc, and byte offsets refer to
+the cluster payload excluding hash headers. The reader supports the
+specified edition's sector-aligned ticket and hashed content layout only.
+It checks the requested payload against the reference SHA-256 before
+conversion. See [Cemu's FST implementation](https://github.com/cemu-project/Cemu/blob/main/src/Cafe/Filesystem/FST/FST.cpp)
+for background on disc partition layout.
 
 Only reference JSON belongs in `Assets/`. Keep ROMs, keys, temporary data
 (`private/`) and converted media (`Game/Generated/`) local and out of CI.

@@ -6,8 +6,11 @@ public static class Converter
 {
     private const string ROMS = "__ROMs__", OUTPUT = "Game/Generated", SUFFIX = ".asset.json";
     private const string TEMP = "private", FFMPEG = "ffmpeg", DOT = ".";
+    private const string MOBIPEG = ".tools/mobipeg/ffmpeg.exe", DISC = ".disckey", COMMON = "wiiu-common.key";
+    private const string TGA = ".tga", BINK = ".bk2";
     private const int SUCCESS = 0, EMPTY = 0;
-    private static readonly string[] OPTIONS = ["-nostdin", "-v", "error", "-f", "moflex", "-i"];
+    private static readonly string[] OPTIONS = ["-nostdin", "-v", "error"];
+    private static readonly string[] MOVIE = ["-f", "moflex", "-i"], FILE = ["-i"];
     private static readonly string[] STILL = ["-frames:v", "1", "-an"];
     private static readonly string[] CLIP = ["-an", "-c:v", "libtheora", "-q:v", "7", "-pix_fmt", "yuv420p"];
     private static readonly string[] SOUND = ["-map", "0:a:0", "-vn", "-c:a", "libmp3lame"];
@@ -28,10 +31,17 @@ public static class Converter
         }
 
         using var rom = File.OpenRead(source);
-        var bytes = recipe.Read(rom);
+        var disc = recipe.Wux is { } layout ? _OpenDisc(rom, layout, source) : null;
+        var bytes = recipe.Read(rom, disc);
+        var suffix = recipe.Wux?.Encoding switch
+        {
+            WuxLayout.BINK => BINK,
+            WuxLayout.TGA => TGA,
+            _ => string.Empty
+        };
         Directory.CreateDirectory(TEMP);
         Directory.CreateDirectory(OUTPUT);
-        var input = Path.Combine(TEMP, Path.GetRandomFileName());
+        var input = Path.Combine(TEMP, Path.GetRandomFileName() + suffix);
         var stage = input + DOT + recipe.Format;
         try
         {
@@ -47,6 +57,16 @@ public static class Converter
         }
     }
 
+    private static WuxReader _OpenDisc(Stream rom, WuxLayout layout, string path)
+    {
+        var key = Path.ChangeExtension(path, DISC);
+        var common = Path.Combine(ROMS, COMMON);
+        if (!File.Exists(key) || !File.Exists(common))
+            throw new InvalidDataException("WUX requires local disc and common keys. See README or use -NoMedia.");
+
+        return new WuxReader(rom, layout, File.ReadAllBytes(key), File.ReadAllBytes(common));
+    }
+
     private static void _Transcode(Reference recipe, string input, string output)
     {
         const string SEEK = "-ss", TIME = "-t", FILTER = "-vf", SCALE = "scale=iw*{0}:ih*{0}:flags={1}";
@@ -57,8 +77,13 @@ public static class Converter
             Reference.IMAGE => [FILTER, filter, .. STILL],
             _ => [FILTER, filter, .. CLIP]
         };
-        var info = new ProcessStartInfo(FFMPEG) { UseShellExecute = false, CreateNoWindow = true };
-        string[] args = [.. OPTIONS, input, SEEK, recipe.StartSeconds.ToString(),
+        var tool = recipe.Wux?.Encoding == WuxLayout.BINK ? MOBIPEG : FFMPEG;
+        if (tool == MOBIPEG && !File.Exists(tool))
+            throw new FileNotFoundException("Install mobipeg under .tools/mobipeg as described in README.");
+
+        var info = new ProcessStartInfo(tool) { UseShellExecute = false, CreateNoWindow = true };
+        var demux = recipe.Wux.HasValue ? FILE : MOVIE;
+        string[] args = [.. OPTIONS, .. demux, input, SEEK, recipe.StartSeconds.ToString(),
             TIME, recipe.DurationSeconds.ToString(), .. media, output];
         Array.ForEach(args, info.ArgumentList.Add);
         using var process = Process.Start(info) ?? throw new IOException("Cannot start FFmpeg.");
