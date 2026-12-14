@@ -5,14 +5,20 @@ namespace Boom;
 
 public partial class Main
 {
-    private const string SMOKE = "--smoke", TEMP = "user://smoke/";
-    private static string _SaveDirectory() => OS.GetCmdlineUserArgs().Contains(SMOKE)
+    private const string SMOKE = "--smoke", TEMP = "user://smoke/", TRIAL = "--trial";
+    private static string _SaveDirectory() => OS.GetCmdlineUserArgs().Any(arg => arg is SMOKE or TRIAL)
         ? TEMP + Guid.NewGuid()
-        : SAVES;
+        : _UserSlots();
+
+    private static string _UserSlots()
+    {
+        const string PRACTICE = "user://practice";
+        return Media ? SAVES : PRACTICE;
+    }
 
     private async void _Smoke()
     {
-        const string PASS = "Passed library, start, slots, suspend and resume for all titles.";
+        const string PASS = "Passed library, map, suspend, resume, clear and replay map for all titles.";
         const int FAILURE = 1;
         const double WAIT = 0.25;
         if (!OS.GetCmdlineUserArgs().Contains(SMOKE))
@@ -56,8 +62,34 @@ public partial class Main
         if (State != playing)
             throw new InvalidOperationException("Did not resume at the saved position.");
 
+        _Finish();
         _Press(BACK);
         _Press(RIGHT);
+    }
+
+    private void _Finish()
+    {
+        const int INTERVAL = 54, LIMIT = 30000;
+        Array.ForEach(Enumerable.Range(FIRST, LIMIT).ToArray(), tick =>
+        {
+            if (State.Page != Page.Playing)
+                return;
+
+            _library.Tick(new Controls(STEP, tick % INTERVAL == FIRST, true, _library.Track.Blocked(State.Run)));
+        });
+        if (State.Page != Page.Outro || !State.Run.Cleared)
+            throw new InvalidOperationException("Could not clear the route.");
+
+        const string LOG = "{0} cleared after {1} ticks, {2} rings.";
+        GD.Print(string.Format(LOG, State.Game, State.Run.Ticks, State.Run.Rings));
+        _Press(ACCEPT);
+        _Press(ACCEPT);
+        _Press(BACK);
+        _Press(ACCEPT);
+        _Press(ACCEPT);
+        _Press(ACCEPT);
+        if (State.Page != Page.Map || !State.Run.Cleared)
+            throw new InvalidOperationException("Cleared save was not restored.");
     }
 
     private void _Press(string action)

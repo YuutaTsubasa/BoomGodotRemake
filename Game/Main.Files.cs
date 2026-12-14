@@ -73,6 +73,7 @@ public partial class Main
 
     private void _Footer()
     {
+        const string SHIFT = "Shift", DASH = "Dash", ELEMENT = "X", SWITCH = "Fire / Ice";
         const string SKIP = "Skip", MAP = "Map", REPLAY = "Replay", BEGIN = "Enter stage";
         (string Key, string Text)[] hints = State.Page switch
         {
@@ -82,7 +83,9 @@ public partial class Main
             Page.Map => [(ENTER, State.Run.Cleared ? REPLAY : BEGIN), (ESC, SAVE)],
             Page.Movie or Page.Outro or Page.Briefing => [(ENTER, SKIP), (ESC, SAVE)],
             Page.Results => [(ENTER, MAP), (ESC, SAVE)],
-            Page.Playing => [(ARROWS, MOVE), (SPACE, JUMP), (ESC, SAVE)],
+            Page.Playing when State.Game == Title.FireAndIce =>
+                [(ARROWS, MOVE), (SPACE, JUMP), (SHIFT, DASH), (ELEMENT, SWITCH), (ESC, SAVE)],
+            Page.Playing => [(ARROWS, MOVE), (SPACE, JUMP), (SHIFT, DASH), (ESC, SAVE)],
             _ => [(ARROWS, FILES), (ENTER, CONTINUE), (DELETE, CONFIRM), (ESC, BACK_LABEL)]
         };
         const int MARGIN = 18, SPACE_AFTER = 26, PAD = 10, Y = 673, H = 30, BASE = 696;

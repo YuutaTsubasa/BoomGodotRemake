@@ -146,21 +146,45 @@ public partial class Main
 
     private void _Stage()
     {
-        const int GROUND = 525, EDGE = 8, HUD = 58, INFO = 928, RADIUS = 26, SPACING = 48;
-        const int ORIGIN = 116, CAMERA = 370, TRACK = 250, Y = GROUND - RADIUS;
-        const string COUNTER = "TEST RUN    /    {0} of {1} rings";
+        const int BAR_Y = 78, LABEL = 49, SCORE = 760, CLOCK = 1090, LINE = 5;
+        const string RINGS = "{0} rings", TIME = @"mm\:ss\.ff", ICE = "ICE", FIRE = "FIRE", SHARDS = "{0} shards";
+        const string SWITCH = "X    Switch element", HIT = "Recovering";
+        const int STATE = 915, HINT = 154, HINT_W = 360, HINT_H = 54;
         var run = State.Run;
-        var offset = ORIGIN - Mathf.Clamp(run.X - CAMERA, FIRST, Run.END - WIDTH + TRACK);
-        DrawRect(new(FIRST, FIRST, WIDTH, TOP), INK);
-        _Label(NAMES[(int)State.Game], PADDING, HUD, MEDIUM, WHITE, true);
-        _Label(string.Format(COUNTER, run.Rings, Run.TOTAL), INFO, HUD, MEDIUM, GOLD);
-        DrawRect(new(FIRST, GROUND, WIDTH, BOTTOM - GROUND), INK);
-        DrawRect(new(FIRST, GROUND, WIDTH, EDGE), ACCENTS[(int)State.Game]);
-        Array.ForEach(Enumerable.Range(run.Rings + STEP, Run.TOTAL - run.Rings).ToArray(), ring =>
-            DrawCircle(new(offset + ring * Run.INTERVAL, GROUND - SPACING), RADIUS * HALF, GOLD, false, GAP, true));
-        var center = new Vector2(offset + run.X, Y - run.Height);
-        DrawCircle(center, RADIUS, Colors.DodgerBlue, true, FULL, true);
-        DrawCircle(center, RADIUS, WHITE, false, GAP, true);
-        DrawArc(center, RADIUS * HALF, _time, _time + Mathf.Pi, SPACING, WHITE, GAP, true);
+        if (_stage == null)
+            _Practice(run);
+
+        DrawRect(new(FIRST, FIRST, WIDTH, BAR_Y), BAR);
+        DrawRect(new(FIRST, BAR_Y, WIDTH * run.X / _library.Track.Length, LINE), GOLD);
+        _Label(StageName, PADDING, LABEL, MEDIUM, WHITE, true);
+        _Label(string.Format(RINGS, run.Rings), SCORE, LABEL, MEDIUM, GOLD);
+        var clock = TimeSpan.FromSeconds((double)run.Ticks / Course.FPS);
+        _Label(clock.ToString(TIME), CLOCK, LABEL, MEDIUM, WHITE);
+        if (State.Game == Title.FireAndIce)
+            _Label(run.Fire ? FIRE : ICE, STATE, LABEL, MEDIUM, run.Fire ? Colors.Orange : Colors.LightSkyBlue, true);
+        else if (State.Game == Title.ShatteredCrystal)
+            _Label(string.Format(SHARDS, run.Shards), STATE, LABEL, SMALL, MIST);
+
+        var blocked = _library.Track.Blocked(run);
+        if (!blocked && run.Guard == FIRST)
+            return;
+
+        DrawRect(new(CENTER - HINT_W * HALF, HINT - LARGE, HINT_W, HINT_H), BAR);
+        _Centered(blocked ? SWITCH : HIT, CENTER, HINT, MEDIUM, GOLD);
+    }
+
+    private void _Practice(Run run)
+    {
+        const int FLOOR = 528, UNIT = 38, RADIUS = 28, ORIGIN = 310;
+        DrawRect(new(FIRST, FLOOR, WIDTH, HEIGHT - FLOOR), INK);
+        Array.ForEach(Enumerable.Range(FIRST, _library.Track.Objects.Count).ToArray(), i =>
+        {
+            if (run.Taken(i))
+                return;
+
+            var item = _library.Track.Objects[i];
+            DrawCircle(new(ORIGIN + (item.X - run.X) * UNIT, FLOOR - UNIT), RADIUS * HALF, GOLD, false, GAP, true);
+        });
+        DrawCircle(new(ORIGIN, FLOOR - RADIUS - UNIT * run.Height), RADIUS, Colors.DodgerBlue);
     }
 }

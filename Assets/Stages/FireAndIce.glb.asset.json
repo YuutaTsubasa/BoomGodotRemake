@@ -1,0 +1,6 @@
+{
+  "game": "FireAndIce",
+  "action": "import-cci",
+  "source": "fi.scene.kodiak01-zone-a",
+  "output": "FireAndIce.glb"
+}

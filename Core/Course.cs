@@ -1,0 +1,138 @@
+using System.Numerics;
+
+namespace Boom.Core;
+
+public enum Item { Ring, Post, Spring, Enemy, Spikes, Ice, Mist, Crystal, Crate }
+public readonly record struct Marker(Item Kind, float X, float Height, string Name, float Lane = Run.ZERO);
+public readonly record struct Controls(float Axis, bool Jump, bool Dash = false, bool Toggle = false, float Side = Run.ZERO);
+
+public sealed class Course
+{
+    private const int ZERO = 0, ONE = 1, TWO = 2, GUARD = 90, BUCKET = 8;
+    public const int FPS = 60;
+    private const float SPEED = 20, BOOST = 31, GRAVITY = 34.5f, JUMP = 17.62f, DOUBLE = 11.75f;
+    private const float WIDTH = 1.35f, REACH = 2.1f, SPRING = 26, SIDE = 3, LANE_SPEED = 9;
+    private readonly Vector3[] _path;
+    private readonly ILookup<int, int> _buckets;
+    public IReadOnlyList<Marker> Objects { get; }
+    public float Length => _distances[^ONE];
+    private readonly float[] _distances;
+    public bool FreeSide { get; }
+
+    public Course(Vector3[] points, Marker[] objects, bool freeSide = false)
+    {
+        if (points.Length < TWO)
+            throw new InvalidDataException("A route needs two or more waypoints.");
+
+        FreeSide = freeSide;
+        _path = points;
+        _distances = new float[points.Length];
+        Array.ForEach(Enumerable.Range(ONE, points.Length - ONE).ToArray(), i =>
+        {
+            var span = points[i] - points[i - ONE];
+            var length = freeSide ? span.Length() : span.X;
+            if (length <= ZERO)
+                throw new InvalidDataException("Route points must advance.");
+
+            _distances[i] = _distances[i - ONE] + length;
+        });
+        Objects = Array.AsReadOnly(objects);
+        _buckets = Enumerable.Range(ZERO, objects.Length).SelectMany(index =>
+            Enumerable.Range(_Cell(objects[index].X) - ONE, TWO + ONE).Select(cell => (cell, index)))
+            .ToLookup(pair => pair.cell, pair => pair.index);
+    }
+
+    public static Course Practice()
+    {
+        const int COUNT = 12, SPACE = 8;
+        const string PREFIX = "practice";
+        var rings = Enumerable.Range(ONE, COUNT).Select(i => new Marker(Item.Ring, i * SPACE, ONE, PREFIX + i));
+        return new([Vector3.Zero, Vector3.UnitX * ((COUNT + ONE) * SPACE)], rings.ToArray());
+    }
+
+    private static int _Cell(float x) => (int)(x / BUCKET);
+
+    public Vector3 Position(float x)
+    {
+        var distance = Math.Clamp(x, ZERO, Length);
+        var index = Array.BinarySearch(_distances, distance);
+        if (index >= ZERO)
+            return _path[index];
+
+        var right = -index - ONE;
+        var left = right - ONE;
+        var t = (distance - _distances[left]) / (_distances[right] - _distances[left]);
+        return Vector3.Lerp(_path[left], _path[right], t);
+    }
+
+    public bool Blocked(Run run) => _buckets[_Cell(run.X)].Any(i =>
+        _Barrier(Objects[i], run) && Math.Abs(Objects[i].X - run.X) <= WIDTH + ONE && !run.Taken(i));
+
+    private static bool _Barrier(Marker marker, Run run) => marker.Kind switch
+    {
+        Item.Ice => !run.Fire,
+        Item.Mist => run.Fire,
+        _ => false
+    };
+
+    public Run Step(Run current, Controls input)
+    {
+        var run = _Move(current, input);
+        return _buckets[_Cell(run.X)].Aggregate(run, (state, i) => _Touch(current, state, input, i));
+    }
+
+    private Run _Move(Run run, Controls input)
+    {
+        var jump = input.Jump && run.Jumps < TWO;
+        var launch = run.Jumps == ZERO ? JUMP : DOUBLE;
+        var velocity = jump ? launch : run.Velocity - GRAVITY / FPS;
+        var height = Math.Max(ZERO, run.Height + velocity / FPS);
+        var jumps = jump ? run.Jumps + ONE : run.Jumps;
+        var speed = input.Dash ? BOOST : SPEED;
+        var axis = Math.Clamp(input.Axis, -ONE, ONE);
+        var lane = Math.Clamp(run.Lane + input.Side * LANE_SPEED / FPS, -SIDE, SIDE);
+        return run with
+        {
+            X = Math.Clamp(run.X + axis * speed / FPS, ZERO, Length),
+            Velocity = height == ZERO ? ZERO : velocity, Height = height,
+            Jumps = height == ZERO ? ZERO : jumps, Guard = Math.Max(ZERO, run.Guard - ONE),
+            Ticks = run.Ticks + ONE, Fire = input.Toggle != run.Fire,
+            Lane = FreeSide ? lane : ZERO, FacingLeft = axis == ZERO ? run.FacingLeft : axis < ZERO
+        };
+    }
+
+    private Run _Touch(Run previous, Run run, Controls input, int index)
+    {
+        var marker = Objects[index];
+        if (Math.Abs(marker.X - run.X) > WIDTH || run.Taken(index))
+            return run;
+
+        if (marker.Kind == Item.Post)
+            return run with { Checkpoint = Math.Max(run.Checkpoint, marker.X) };
+
+        if (_Barrier(marker, run))
+            return run with { X = previous.X };
+
+        if (marker.Kind is Item.Ice or Item.Mist)
+            return run.Take(index);
+
+        if (Math.Abs(marker.Lane - run.Lane) > WIDTH || Math.Abs(marker.Height - run.Height) > REACH)
+            return run;
+
+        return marker.Kind switch
+        {
+            Item.Ring => run.Take(index) with { Rings = run.Rings + ONE },
+            Item.Crystal when input.Dash || run.Height > ZERO => run.Take(index) with { Shards = run.Shards + ONE },
+            Item.Spring when run.Height == ZERO => run with { Velocity = SPRING, Jumps = ONE },
+            Item.Crate when input.Dash => run.Take(index),
+            Item.Crate => run with { X = previous.X },
+            Item.Enemy when input.Dash || run.Height > ZERO => run.Take(index),
+            Item.Spikes or Item.Enemy when run.Guard == ZERO => _Hurt(run),
+            _ => run
+        };
+    }
+
+    private static Run _Hurt(Run run) => run.Rings > ZERO
+        ? run with { Rings = ZERO, Guard = GUARD, Velocity = DOUBLE }
+        : run with { X = run.Checkpoint, Height = ZERO, Velocity = ZERO, Guard = GUARD, Lane = ZERO, Jumps = ZERO };
+}

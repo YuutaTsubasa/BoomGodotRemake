@@ -5,11 +5,12 @@ namespace Boom;
 
 public partial class Main : Control
 {
+    private const string STAGES_PATH = "res://Generated/Stages", NO_MEDIA = "--no-media";
     private const int FIRST = 0, STEP = 1;
     private const float WIDTH = 1280, HEIGHT = 720, HALF = 0.5f, TOP = 88, BOTTOM = 656;
     private const float ACTIVE = 0.42f, REST = (STEP - ACTIVE) * HALF, SPEED = 8, GAP = 4;
     private const string SAVES = "user://slots", ERROR = "Save unavailable. Check the file and try again.";
-    private const string LEFT = "ui_left", RIGHT = "ui_right", ACCEPT = "ui_accept", BACK = "ui_cancel";
+    internal const string LEFT = "ui_left", RIGHT = "ui_right", ACCEPT = "ui_accept", BACK = "ui_cancel";
     private static readonly Title[] TITLES = Enum.GetValues<Title>();
     private static readonly int[] SLOTS = Enumerable.Range(FIRST, Session.SLOTS).ToArray();
     private readonly Panorama[] _panels = new Panorama[TITLES.Length];
@@ -20,13 +21,19 @@ public partial class Main : Control
     private Library _library = null!;
     private string? _error;
     private bool _jump;
+    private bool _toggle;
+    private StageView? _stage;
+    private static string StageDirectory => ProjectSettings.GlobalizePath(STAGES_PATH);
+    private static bool Media => !OS.GetCmdlineUserArgs().Contains(NO_MEDIA);
+    private static bool Dash => Input.IsKeyPressed(Key.Shift) || Input.IsJoyButtonPressed(FIRST, JoyButton.X);
     private float _time;
     private Session State => _library.Current;
 
     public override void _Ready()
     {
         GetTree().AutoAcceptQuit = false;
-        _library = new Library(new Saves(ProjectSettings.GlobalizePath(_SaveDirectory())));
+        _library = new Library(new Saves(ProjectSettings.GlobalizePath(_SaveDirectory())),
+            title => Media ? StageReader.Read(StageDirectory, title) : Course.Practice());
         _library.Changed += _Changed;
         Array.ForEach(TITLES, _CreatePanel);
         _Changed(State);
@@ -39,8 +46,7 @@ public partial class Main : Control
         var panel = new Panorama(title);
         _panels[(int)title] = panel;
         AddChild(panel.Surface);
-        const string NO_MEDIA = "--no-media";
-        panel.Start(OS.GetCmdlineUserArgs().Contains(NO_MEDIA));
+        panel.Start(!Media);
     }
 
     private void _Changed(Session session)
@@ -54,8 +60,27 @@ public partial class Main : Control
             Array.ForEach(SLOTS, _Preview);
 
         _ChangeScene();
+        _LoadStage();
         Array.ForEach(_panels, panel => panel.Display(session));
         QueueRedraw();
+    }
+
+    private void _LoadStage()
+    {
+        _toggle = false;
+        _jump = false;
+        if (State.Page is not (Page.Playing or Page.Briefing or Page.Outro or Page.Results))
+        {
+            _stage?.Close();
+            _stage = null;
+            return;
+        }
+
+        if (_stage != null || !Media || !File.Exists(Path.Combine(StageDirectory, State.Game + StageReader.EXTENSION)))
+            return;
+
+        _stage = new StageView(this, _library.Track, State.Game, StageDirectory);
+        _stage.Display(State.Run, false);
     }
 
     private void _Preview(int slot)
@@ -77,6 +102,7 @@ public partial class Main : Control
     public override void _Process(double delta)
     {
         _AdvanceScene(delta);
+        _stage?.Display(State.Run, Dash);
         _time += (float)delta;
         _Layout((float)delta);
         QueueRedraw();
@@ -96,7 +122,7 @@ public partial class Main : Control
             _widths[index] = w;
             var divider = index == TITLES.Length - STEP ? FIRST : GAP;
             var area = library ? new Rect2(x, FIRST, w - divider, HEIGHT) : new Rect2(FIRST, FIRST, WIDTH, HEIGHT);
-            _panels[index].Layout(area, library || title == State.Game);
+            _panels[index].Layout(area, _stage == null && (library || title == State.Game));
             x += w;
         });
     }
@@ -112,7 +138,8 @@ public partial class Main : Control
     {
         try
         {
-            _library.Tick(Input.GetAxis(LEFT, RIGHT), _jump);
+            _library.Tick(new Controls(Input.GetAxis(LEFT, RIGHT), _jump, Dash, _toggle));
+            _toggle = false;
         }
         catch (Exception error) when (_IsStorageError(error))
         {
@@ -123,6 +150,14 @@ public partial class Main : Control
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (State is { Page: Page.Playing, Game: Title.FireAndIce } && input is
+            InputEventKey { Pressed: true, Echo: false, Keycode: Key.X }
+            or InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.Y })
+        {
+            _toggle = true;
+            return;
+        }
+
         if (input.IsActionPressed(BACK))
         {
             if (State.Page == Page.Library)

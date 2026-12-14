@@ -25,7 +25,7 @@ public readonly record struct Session(Title Game, Page Page, int Slot, Run Run)
         Page.Library => this with { Page = Page.Start },
         Page.Start => this with { Page = Page.Slots },
         Page.Slots => this with { Page = saved?.Phase ?? Page.Map, Run = saved ?? Run.NEW },
-        Page.Map => Enter(Run.NEW with { Cleared = Run.Cleared }, Page.Movie),
+        Page.Map => Enter(Run.NEW with { Cleared = Run.Cleared, Best = Run.Best }, Page.Movie),
         Page.Movie => Enter(Run, Page.Briefing),
         Page.Briefing => Enter(Run, Page.Playing),
         Page.Outro => Enter(Run, Page.Results),
