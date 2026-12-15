@@ -1,0 +1,34 @@
+{
+  "theme": "fi.music.title",
+  "banks": {
+    "/Audio/GlobalUI.fsb": {
+      "Move": "UI_Scroll",
+      "Select": "Select",
+      "Back": "Back",
+      "Confirm": "menuAppear",
+      "Clear": "Results_goal_popup"
+    },
+    "/Audio/Global.fsb": {
+      "Ring": "ring_collect_01",
+      "Loss": "ring_loss_01",
+      "Checkpoint": "004_35_objsn_checkpoint",
+      "Spring": "026_0007_objsn_spring",
+      "Boost": "speedRoller_REV5",
+      "Crate": "DestroyCrate",
+      "Enemy": "DestroyMetal",
+      "Ice": "iceBlock_melt02",
+      "Mist": "iceBlock_freeze02"
+    },
+    "/Audio/PLAYER_Shared.fsb": {
+      "Jump": "sonic_Jump_SFX_i",
+      "DoubleJump": "sonic_movequick_large_05",
+      "Land": "TrackLand02",
+      "Hurt": "metal_medium_robot_hit_med_01",
+      "FireMode": "FireModeOn",
+      "IceMode": "IceModeOn"
+    },
+    "/Audio/PLAYER_Sonic.fsb": {
+      "Dash": "sonic_sprint_start"
+    }
+  }
+}

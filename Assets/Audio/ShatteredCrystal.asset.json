@@ -1,0 +1,30 @@
+{
+  "theme": "sc.music.title",
+  "banks": {
+    "/Audio/GlobalUI.fsb": {
+      "Move": "UI_Scroll",
+      "Select": "select",
+      "Back": "Back",
+      "Confirm": "menuAppear"
+    },
+    "/Audio/Global.fsb": {
+      "Ring": "ring_collect_01",
+      "Loss": "ring_loss_01",
+      "Checkpoint": "CheckPoint_Clear_01",
+      "Crystal": "gem_shard_collect",
+      "Spring": "bouncepad_04",
+      "Boost": "speedRoller_REV5",
+      "Enemy": "DestroyMetal",
+      "Clear": "TeleporterActivate"
+    },
+    "/Audio/PLAYER_Shared.fsb": {
+      "Jump": "sonic_Jump_SFX_i",
+      "DoubleJump": "sonic_movequick_large_05",
+      "Land": "TrackLand02",
+      "Hurt": "metal_medium_robot_hit_large_01"
+    },
+    "/Audio/PLAYER_Sonic.fsb": {
+      "Dash": "sonic_sprint_start"
+    }
+  }
+}

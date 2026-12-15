@@ -19,7 +19,8 @@ public sealed class Course
     public const int FPS = 60;
     private const float RUN_SPEED = 20, DASH_SPEED = 31, GRAVITY = 34.5f;
     private const float JUMP_VELOCITY = 17.62f, DOUBLE_JUMP_VELOCITY = 11.75f;
-    private const float CONTACT_HALF_WIDTH = 1.35f, VERTICAL_REACH = 2.1f, SPRING_VELOCITY = 26, LANE_LIMIT = 3, LANE_SPEED = 9;
+    internal const float SPRING_VELOCITY = 26;
+    private const float CONTACT_HALF_WIDTH = 1.35f, VERTICAL_REACH = 2.1f, LANE_LIMIT = 3, LANE_SPEED = 9;
     private readonly Coast? _coast;
     private readonly Vector3[] _path;
     private readonly ILookup<int, int> _buckets;

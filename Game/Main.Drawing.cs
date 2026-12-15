@@ -59,7 +59,9 @@ public partial class Main
                 break;
         }
 
-        _Footer();
+        if (_film == null)
+            _Footer();
+
         if (_error == null)
             return;
 

@@ -15,6 +15,7 @@ to a Godot .NET executable with `-Godot`.
 ./Start.ps1 -Editor
 ./Start.ps1 -Smoke
 ./Start.ps1 -NoMedia
+./Start.ps1 -Mute
 ```
 
 The launcher downloads Barlow Semi Condensed in SemiBold, ExtraBold and
@@ -24,8 +25,13 @@ Without a network connection the launcher can use installed fonts.
 
 The script prepares local assets before launching Godot. Smoke mode runs
 the three menu paths headlessly with disposable save slots. NoMedia skips
-conversion and shows animated landscapes in the game. All modes use dummy
-audio for now. All three previews keep moving while you browse the library.
+conversion and shows animated landscapes without game audio. Use `-Mute`
+to run with dummy audio. Smoke mode always uses this driver.
+
+All three previews keep moving while you browse the library. Only the
+highlighted title's music plays. It continues through the start and file
+screens and stops when you leave the menu. The control bar disappears
+during movies. Enter or a click still skips them, and Esc still saves and exits.
 
 Use Left/Right to choose a game, Enter to open its start screen and Enter
 again to select a slot. Confirm to start or resume. Click a panel or slot to open it
@@ -235,6 +241,18 @@ menu objects. `Prepare-Stages.ps1` produces two GLBs and one camera track
 file per game under `Game/Generated/Stages/`. Fire & Ice also uses its
 frontend dragon ring and glow meshes on the file screen. A Godot shader
 animates the blizzard and fire textures around them.
+
+### Menu music and sound effects
+
+`Prepare-Stages.ps1` builds audio from each available local image using
+`Assets/Audio/` and the same pinned AssetLinks tools as the stage importer.
+The title references select the Wii U title theme and the two handheld
+title music events. The sound importer reads named samples from handheld
+FSB banks and decodes the first embedded wave of each selected Wii U
+cue with FFmpeg. Generated WAV files stay in `Game/Generated/Stages/Audio/`.
+Missing clips are silent. Menu music loops while menu and action effects
+play once, including jumps, dashes, pickups, damage and element changes.
+Movie and preview files remain silent.
 
 ### Menu textures
 

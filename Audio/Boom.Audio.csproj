@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Boom.Assets" HintPath="$(AssetLinksDir)/Boom.Assets.dll" />
+    <Reference Include="Boom.AssetLinks" HintPath="$(AssetLinksDir)/Boom.AssetLinks.dll" />
+  </ItemGroup>
+</Project>

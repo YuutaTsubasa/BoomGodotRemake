@@ -1,0 +1,34 @@
+{
+  "theme": "rol.music.title",
+  "banks": {
+    "/content/Sonic_Crytek/Sounds/sfx_ui.acb": {
+      "Move": "menu_nav_highlight",
+      "Select": "menu_select",
+      "Back": "menu_back",
+      "Confirm": "menu_confirm",
+      "Ring": "ring_collect",
+      "Loss": "ring_lose_small",
+      "Checkpoint": "checkpoint_activate_lamp",
+      "Clear": "player_success_small"
+    },
+    "/content/Sonic_Crytek/Sounds/foley/foley.acb": {
+      "Jump": "sonic_jump_dirt",
+      "Land": "sonic_jumpland_soft_default",
+      "Step": "sonic_footstep_default"
+    },
+    "/content/Sonic_Crytek/Sounds/sonic.acb": {
+      "Dash": "sonic_attack_dash",
+      "DoubleJump": "sonic_movequick_large"
+    },
+    "/content/Sonic_Crytek/Sounds/heroes_shared.acb": {
+      "Spring": "bouncepad",
+      "Boost": "accelerator_pad_engage"
+    },
+    "/content/Sonic_Crytek/Sounds/damage/heroes_shared.acb": {
+      "Hurt": "hero_damage_medium"
+    },
+    "/content/Sonic_Crytek/Sounds/damage/robot.acb": {
+      "Enemy": "robot_medium_hit_medium"
+    }
+  }
+}
