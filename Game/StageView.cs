@@ -7,7 +7,7 @@ internal sealed partial class StageView
 {
     private const string HERO = "Hero.glb", ANY = "*", ANIMATOR = "AnimationPlayer";
     private const int INVINCIBILITY_FLASH_INTERVAL = 5, FLASH_PHASES = 2;
-    private const float BALL_CENTER_HEIGHT = .5f, CAMERA_X_OFFSET = 0, FRUSTUM_DIAMETER_FACTOR = 2;
+    private const float BALL_CENTER_HEIGHT = .5f, NEAR_PLANE = 14, FRUSTUM_DIAMETER_FACTOR = 2;
     private const float SCALE = 1.8f, FOV = 42, LOOK = 4.5f, UP = 2.6f, Z = 20, FOLLOW = .18f;
     private readonly Node3D _root = new();
     private readonly Camera3D _camera = new() { Fov = FOV };
@@ -19,8 +19,7 @@ internal sealed partial class StageView
     private readonly bool _usesCrystalRig;
     private CrystalMotion _crystalMotion = CrystalMotion.Rest;
     private Vector3 _center;
-    private float _look = LOOK;
-    private int _tick;
+    private CoastCamera _previousCamera, _currentCamera;
     private bool _stopped;
     private string? _collected;
     private string? _motion;
@@ -150,39 +149,57 @@ internal sealed partial class StageView
         _Collect(run);
     }
 
-    private void _Side(Run run)
+    public void AdvanceCamera(Run run)
     {
+        if (!_isShatteredCrystal)
+            return;
+
         var feet = _course.Feet(run);
-        if (_isShatteredCrystal && run.Ticks != _tick)
+        if (_first || run.FootY == null)
         {
-            _stopped = _hero.Position.X == feet.X;
-            _tick = run.Ticks;
+            _previousCamera = _currentCamera = CoastCamera.Start(feet, run.FacingLeft);
+            _stopped = true;
+            return;
         }
 
-        _hero.Position = new(feet.X, feet.Y, feet.Z);
+        _previousCamera = _currentCamera;
+        _stopped = _previousCamera.Feet.X == feet.X;
+        _currentCamera = _previousCamera.Step(feet, run.Height > 0, run.FacingLeft);
+    }
+
+    private void _Side(Run run)
+    {
         const float SIDE_YAW = Mathf.Pi / 2f, FALLBACK_TURN = .24f, NO_TURN = 0;
         var profile = _usesCrystalRig ? -SIDE_YAW : SIDE_YAW + (_isShatteredCrystal ? FALLBACK_TURN : NO_TURN);
         _hero.Rotation = Vector3.Up * (run.FacingLeft ? profile : -profile);
-        var lift = _isShatteredCrystal ? Math.Min(run.Height * HALF, UP) : run.Height * HALF;
-        var ahead = _isShatteredCrystal && run.FacingLeft ? -LOOK : LOOK;
-        _look = _first ? ahead : Mathf.Lerp(_look, ahead, FOLLOW);
-        var target = _hero.Position + new Vector3(_look, UP - lift, Z);
-        const float NEAR_PLANE = 14, MAX_VERTICAL_LAG = 2, MAX_HORIZONTAL_LAG = 2;
+        if (_isShatteredCrystal)
+        {
+            var frame = run.Phase == Page.Playing
+                ? _previousCamera.Interpolate(_currentCamera, (float)Engine.GetPhysicsInterpolationFraction())
+                : _currentCamera;
+            _CoastView(frame);
+            return;
+        }
+
+        var feet = _course.Feet(run);
+        _hero.Position = new(feet.X, feet.Y, feet.Z);
+        var target = _hero.Position + new Vector3(LOOK, UP - run.Height * HALF, Z);
+        const float MAX_VERTICAL_LAG = 2, MAX_HORIZONTAL_LAG = 2;
         _camera.Near = NEAR_PLANE;
         var center = _first ? target : _center.Lerp(target, FOLLOW);
         center.X = Mathf.Clamp(center.X, target.X - MAX_HORIZONTAL_LAG, target.X + MAX_HORIZONTAL_LAG);
         center.Y = Mathf.Clamp(center.Y, target.Y - MAX_VERTICAL_LAG, target.Y + MAX_VERTICAL_LAG);
         _center = center;
-        if (!_isShatteredCrystal)
-        {
-            _camera.Position = center;
-            return;
-        }
+        _camera.Position = center;
+    }
 
-        _camera.Position = _hero.Position + new Vector3(CAMERA_X_OFFSET, UP * HALF, Z);
-        var offset = (_center - _camera.Position) * (NEAR_PLANE / Z);
+    private void _CoastView(CoastCamera frame)
+    {
+        _hero.Position = new(frame.Feet.X, frame.Feet.Y, frame.Feet.Z);
+        _camera.Position = new(frame.Anchor.X, frame.Anchor.Y + UP * HALF, frame.Anchor.Z + Z);
+        var offset = new Vector2(frame.LookAhead, UP * HALF) * (NEAR_PLANE / Z);
         var size = FRUSTUM_DIAMETER_FACTOR * NEAR_PLANE * Mathf.Tan(Mathf.DegToRad(FOV) * HALF);
-        _camera.SetFrustum(size, new(offset.X, offset.Y), NEAR_PLANE, _camera.Far);
+        _camera.SetFrustum(size, offset, NEAR_PLANE, _camera.Far);
     }
 
     private void _Collect(Run run)

@@ -56,6 +56,9 @@ public partial class Main : Control
     private void _Changed(Session session)
     {
         _minimap.Display(_library.Track, session);
+        if (_lastPage == Page.Playing && session.Page is Page.Playing or Page.Outro)
+            _stage?.AdvanceCamera(session.Run);
+
         if (_lastPage == session.Page)
             return;
 
@@ -91,6 +94,7 @@ public partial class Main : Control
             return;
 
         _stage = new StageView(this, _library.Track, State.Game, StageDirectory);
+        _stage.AdvanceCamera(State.Run);
         _stage.Display(State.Run, false);
     }
 

@@ -57,8 +57,10 @@ bounds. New ring entries follow the old save indices.
 On the main plane, footsteps follow the collision segments and walking
 stops at vertical faces. Jump to reach the first stone platform. Holding
 Shift against a wall assists the climb with an upward launch. Crumbling
-platforms support the player but stay in place. The camera looks straight
-at the player with an off-center projection for the view ahead. Some pots
+platforms support the player but stay in place. The side camera holds its height on
+ordinary jumps and follows longer climbs and drops within a vertical window.
+It updates at the physics rate and interpolates the player and camera together.
+Brief direction changes keep the view ahead steady. Some pots
 and foliage sit behind the walking lane to keep the feet visible.
 
 New saves retain the player's vertical position, including mid-jump.
