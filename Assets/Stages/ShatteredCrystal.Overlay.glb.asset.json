@@ -1,0 +1,10 @@
+{
+  "game": "ShatteredCrystal",
+  "action": "title-overlay",
+  "source": "/Levels/Frontend/Map/All_Combined.asan.cooked",
+  "output": "ShatteredCrystal.Overlay.glb",
+  "selectors": [
+    "STATIC_SonicBoomLogoEN",
+    "STATIC_SonicTaglineEN"
+  ]
+}

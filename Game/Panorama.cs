@@ -10,6 +10,9 @@ internal sealed class Panorama(Title game)
     private const string SIZE = "panel_size", WORLD = "world", TYPE = "page";
     private const float SILENT = -80;
     private readonly ShaderMaterial _material = new() { Shader = GD.Load<Shader>(SHADER) };
+    private HandheldTitle? _title;
+    public Texture2D? Logo => _title?.Logo;
+    public void Advance(float delta) => _title?.Advance(delta);
     private VideoStreamPlayer? _player;
     private VideoStreamPlayer? _slots;
     private Texture2D? _poster;
@@ -45,7 +48,10 @@ internal sealed class Panorama(Title game)
             return ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
         }
 
-        const string STATUES = "Statues", FIRE = "Fire", FLAME = "Flame", SNOW = "Snow";
+        if (game != Title.RiseOfLyric)
+            _title = HandheldTitle.Open(Surface, game);
+
+        const string STATUES = "Statues", FIRE = "Fire", SNOW = "Snow";
         const string DECOR = "decor", FROST = "frost", HEAT = "heat", ART = "has_art";
         if (Load(STATUES) is { } statues)
         {
@@ -53,9 +59,9 @@ internal sealed class Panorama(Title game)
             _material.SetShaderParameter(ART, true);
         }
 
-        if (Load(FLAME) is { } flame && Load(SNOW) is { } snow && Load(FIRE) is { } fire)
+        if (_title?.Dragon is { } dragon && Load(SNOW) is { } snow && Load(FIRE) is { } fire)
         {
-            _material.SetShaderParameter(DECOR, flame);
+            _material.SetShaderParameter(DECOR, dragon);
             _material.SetShaderParameter(FROST, snow);
             _material.SetShaderParameter(HEAT, fire);
             _material.SetShaderParameter(ART, true);
@@ -76,7 +82,9 @@ internal sealed class Panorama(Title game)
         if (ResourceLoader.Exists(poster))
             _poster = GD.Load<Texture2D>(poster);
 
-        _player = _Play(string.Format(CLIP, game));
+        if (_title == null)
+            _player = _Play(string.Format(CLIP, game));
+
         _slots = _Play(string.Format(CLIP, game + SLOT_CLIP));
     }
 
@@ -99,7 +107,9 @@ internal sealed class Panorama(Title game)
     public void Display(Session state)
     {
         var preview = state.Page is Page.Library or Page.Start;
-        var texture = (preview ? _player : _slots)?.GetVideoTexture() ?? _poster;
+        _title?.Display(state.Page, state.Game == game);
+        var background = preview ? _title?.Landscape ?? _player?.GetVideoTexture() : _slots?.GetVideoTexture();
+        var texture = background ?? _poster;
         _material.SetShaderParameter(HAS_MEDIA, texture != null && state.Page != Page.Playing);
         if (texture != null)
             _material.SetShaderParameter(MEDIA, texture);
