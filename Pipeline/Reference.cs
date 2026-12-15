@@ -12,7 +12,7 @@ public readonly record struct Reference(string Source, long Offset, int Length, 
 {
     public const string VIDEO = "ogv", IMAGE = "png", AUDIO = "mp3";
     public const int MAX_BYTES = 128 * 1024 * 1024;
-    private const int MIN = 1, ZERO = 0, MAX_SCALE = 4, MAX_TIME = 300;
+    private const int MAX_SCALE = 4, MAX_TIME = 300;
     private const string FILE = @"^[\w &(),.-]+\.(cci|wux)\z", HASH = @"^[a-fA-F0-9]{64}\z", DISC = ".wux";
     private const string SMOOTH = "lanczos", PIXEL = "neighbor";
     private static readonly JsonSerializerOptions OPTIONS = new()
@@ -32,12 +32,12 @@ public readonly record struct Reference(string Source, long Offset, int Length, 
         if (Source.EndsWith(DISC, StringComparison.Ordinal) != Wux.HasValue || Wux is { Valid: false })
             throw new InvalidDataException("WUX sources require a valid sector layout.");
 
-        if (Offset < ZERO || Length is < MIN or > MAX_BYTES || Format is not (VIDEO or IMAGE or AUDIO))
+        if (Offset < 0 || Length is <= 0 or > MAX_BYTES || Format is not (VIDEO or IMAGE or AUDIO))
             throw new InvalidDataException("Unsupported format or byte range.");
 
         _ValidateCrop();
-        if (Scale is not (SMOOTH or PIXEL) || Factor is < MIN or > MAX_SCALE ||
-            StartSeconds is < ZERO or > MAX_TIME || DurationSeconds is < MIN or > MAX_TIME)
+        if (Scale is not (SMOOTH or PIXEL) || Factor is <= 0 or > MAX_SCALE ||
+            StartSeconds is < 0 or > MAX_TIME || DurationSeconds is <= 0 or > MAX_TIME)
             throw new InvalidDataException("Invalid filter or time range.");
     }
 
@@ -51,7 +51,7 @@ public readonly record struct Reference(string Source, long Offset, int Length, 
 
         var width = Wux.HasValue ? TextureData.SIDE : TextureData.WIDTH;
         var height = Wux.HasValue ? TextureData.SIDE : TextureData.HEIGHT;
-        if (Format != IMAGE || !area.Fits(width, height) || StartSeconds != ZERO)
+        if (Format != IMAGE || !area.Fits(width, height) || StartSeconds != 0)
             throw new InvalidDataException("Expected a PNG region inside the source atlas.");
     }
 

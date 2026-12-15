@@ -2,16 +2,17 @@ namespace Boom.Pipeline;
 
 public sealed class TextureStream(byte[] source)
 {
-    private const int FIRST = 0, MATCH = 64, CONTINUE = 128, MIN_MATCH = 3;
+    private const int SOURCE_START = 0, EMPTY_OUTPUT = 0, LITERAL_BIAS = 0;
+    private const int MATCH = 64, CONTINUE = 128, MIN_MATCH = 3;
     private int _position;
 
     public byte[] Expand(int size)
     {
         var result = new byte[size];
-        _position = FIRST;
-        var written = Enumerable.Range(FIRST, source.Length)
+        _position = SOURCE_START;
+        var written = Enumerable.Range(0, source.Length)
             .TakeWhile(_ => _position < source.Length)
-            .Aggregate(FIRST, (cursor, _) => _ExpandToken(result, cursor));
+            .Aggregate(EMPTY_OUTPUT, (cursor, _) => _ExpandToken(result, cursor));
         if (written != size)
             throw new InvalidDataException("Incomplete texture stream.");
 
@@ -22,7 +23,7 @@ public sealed class TextureStream(byte[] source)
     {
         var token = _Byte();
         var match = token % CONTINUE >= MATCH;
-        var count = _Number(token, MATCH) + (match ? MIN_MATCH : FIRST);
+        var count = _Number(token, MATCH) + (match ? MIN_MATCH : LITERAL_BIAS);
         if (count > result.Length - cursor)
             throw new InvalidDataException("Texture stream exceeds output size.");
 
@@ -37,7 +38,7 @@ public sealed class TextureStream(byte[] source)
         }
 
         var distance = _Number(_Byte(), CONTINUE);
-        if (distance == FIRST || distance > cursor)
+        if (distance == 0 || distance > cursor)
             throw new InvalidDataException("Invalid texture back reference.");
 
         _Repeat(result, cursor, count, distance);
@@ -46,23 +47,22 @@ public sealed class TextureStream(byte[] source)
 
     private static void _Repeat(byte[] output, int cursor, int length, int distance)
     {
-        const int DOUBLE = 2;
         var size = Math.Min(length, distance);
         Array.Copy(output, cursor - distance, output, cursor, size);
         if (length <= size)
             return;
 
-        _Repeat(output, cursor + size, length - size, distance * DOUBLE);
+        _Repeat(output, cursor + size, length - size, distance + size);
     }
 
-    private int _Number(int token, int radix, int value = FIRST, int depth = FIRST)
+    private int _Number(int token, int radix, int value = 0, int depth = 0)
     {
-        const int MAX = 4194432, LIMIT = 3, STEP = 1;
+        const int MAX_TOKEN_VALUE = 4194432, MAX_TOKEN_DEPTH = 3;
         var next = value * CONTINUE + token % radix;
-        if (next > MAX || depth > LIMIT)
+        if (next > MAX_TOKEN_VALUE || depth > MAX_TOKEN_DEPTH)
             throw new InvalidDataException("Invalid texture length.");
 
-        return token < CONTINUE ? next : _Number(_Byte(), CONTINUE, next, depth + STEP);
+        return token < CONTINUE ? next : _Number(_Byte(), CONTINUE, next, depth + 1);
     }
 
     private byte _Byte()
