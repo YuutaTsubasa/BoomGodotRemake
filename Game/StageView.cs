@@ -14,6 +14,10 @@ internal sealed partial class StageView
     private readonly AnimationPlayer? _animator;
     private readonly Node3D?[] _items;
     private readonly Course _course;
+    private readonly bool _coast;
+    private Vector3 _center;
+    private int _tick;
+    private bool _stopped;
     private string? _collected;
     private string? _motion;
     private bool _first = true;
@@ -21,7 +25,11 @@ internal sealed partial class StageView
     public StageView(Node parent, Course course, Title title, string folder)
     {
         _course = course;
+        _coast = title == Title.ShatteredCrystal;
         var scene = StageModel.Load(Path.Combine(folder, title + StageReader.EXTENSION), course.FreeSide);
+        if (_coast)
+            _ClearLane(scene);
+
         var path = Path.Combine(folder, HERO);
         _hero = File.Exists(path) ? StageModel.Load(path, true) : _Ball();
         _hero.Scale = Vector3.One * SCALE;
@@ -39,6 +47,23 @@ internal sealed partial class StageView
         _root.AddChild(_hero);
         parent.AddChild(_root);
         _camera.MakeCurrent();
+    }
+
+    private static void _ClearLane(Node3D scene)
+    {
+        const string POTS = "INST_JUClayPots", TREES = "INST_TreeCluster", PLANTS = "INST_BEPlant";
+        const float BACKDROP = -1.5f, FRONT = 7.5f;
+        Array.ForEach(scene.GetChildren().OfType<MeshInstance3D>().ToArray(), node =>
+        {
+            var name = node.Name.ToString();
+            if (node.Position.Z is < ZERO or > FRONT ||
+                !(name.StartsWith(POTS, StringComparison.Ordinal) || name.StartsWith(TREES, StringComparison.Ordinal) ||
+                    name.StartsWith(PLANTS, StringComparison.Ordinal)))
+                return;
+
+            var bounds = node.Transform * node.GetAabb();
+            node.Position += Vector3.Forward * (bounds.End.Z - BACKDROP);
+        });
     }
 
     private static Node3D _Ball()
@@ -74,11 +99,10 @@ internal sealed partial class StageView
 
     public void Display(Run run, bool dash)
     {
-        var point = _Point(run.X);
         if (_course.FreeSide)
-            _Follow(run, point);
+            _Follow(run, _Point(run.X));
         else
-            _Side(run, point);
+            _Side(run);
 
         _hero.Visible = run.Guard / FLASH % TWO == ZERO;
         _first = false;
@@ -86,17 +110,35 @@ internal sealed partial class StageView
         _Collect(run);
     }
 
-    private void _Side(Run run, Vector3 point)
+    private void _Side(Run run)
     {
-        _hero.Position = point + Vector3.Up * run.Height;
+        var feet = _course.Feet(run);
+        if (_coast && run.Ticks != _tick)
+        {
+            _stopped = _hero.Position.X == feet.X;
+            _tick = run.Ticks;
+        }
+
+        _hero.Position = new(feet.X, feet.Y, feet.Z);
         _hero.Rotation = Vector3.Up * (run.FacingLeft ? Mathf.Pi / TWO : -Mathf.Pi / TWO);
-        var target = point + new Vector3(LOOK, UP + run.Height / TWO, Z);
+        var lift = _coast ? Math.Min(run.Height / TWO, UP) : run.Height / TWO;
+        var target = _hero.Position + new Vector3(LOOK, UP - lift, Z);
         const float CLOSE = 14, LIMIT = 2, MAX_LAG = 2;
         _camera.Near = CLOSE;
-        var center = _first ? target : _camera.Position.Lerp(target, FOLLOW);
+        var center = _first ? target : _center.Lerp(target, FOLLOW);
         center.X = Mathf.Clamp(center.X, target.X - MAX_LAG, target.X + MAX_LAG);
         center.Y = Mathf.Clamp(center.Y, target.Y - LIMIT, target.Y + LIMIT);
-        _camera.Position = center;
+        _center = center;
+        if (!_coast)
+        {
+            _camera.Position = center;
+            return;
+        }
+
+        _camera.Position = _hero.Position + new Vector3(ZERO, UP / TWO, Z);
+        var offset = (_center - _camera.Position) * (CLOSE / Z);
+        var size = TWO * CLOSE * Mathf.Tan(Mathf.DegToRad(FOV) / TWO);
+        _camera.SetFrustum(size, new(offset.X, offset.Y), CLOSE, _camera.Far);
     }
 
     private void _Collect(Run run)
@@ -126,6 +168,7 @@ internal sealed partial class StageView
         {
             { Phase: Page.Outro or Page.Results } => StageModel.CLEAR,
             { Height: > ZERO } => StageModel.AIR,
+            _ when _stopped => StageModel.IDLE,
             _ when _course.FreeSide && (Input.IsActionPressed(UP_KEY) || Input.IsActionPressed(DOWN_KEY)) => dash ? StageModel.DASH : StageModel.RUN,
             _ when !Input.IsActionPressed(Main.LEFT) && !Input.IsActionPressed(Main.RIGHT) => StageModel.IDLE,
             _ when dash => StageModel.DASH,

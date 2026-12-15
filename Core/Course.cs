@@ -12,6 +12,7 @@ public sealed class Course
     public const int FPS = 60;
     private const float SPEED = 20, BOOST = 31, GRAVITY = 34.5f, JUMP = 17.62f, DOUBLE = 11.75f;
     private const float WIDTH = 1.35f, REACH = 2.1f, SPRING = 26, SIDE = 3, LANE_SPEED = 9;
+    private readonly Coast? _coast;
     private readonly Vector3[] _path;
     private readonly ILookup<int, int> _buckets;
     public IReadOnlyList<Marker> Objects { get; }
@@ -19,11 +20,12 @@ public sealed class Course
     private readonly float[] _distances;
     public bool FreeSide { get; }
 
-    public Course(Vector3[] points, Marker[] objects, bool freeSide = false)
+    public Course(Vector3[] points, Marker[] objects, bool freeSide = false, Coast? coast = null)
     {
         if (points.Length < TWO)
             throw new InvalidDataException("A route needs two or more waypoints.");
 
+        _coast = coast;
         FreeSide = freeSide;
         _path = points;
         _distances = new float[points.Length];
@@ -65,6 +67,22 @@ public sealed class Course
         return Vector3.Lerp(_path[left], _path[right], t);
     }
 
+    public Vector3 Feet(Run run)
+    {
+        var guide = Position(run.X);
+        if (_coast == null)
+            return guide + Vector3.UnitY * run.Height;
+
+        if (run.FootY is { } y)
+            return guide with { Y = y };
+
+        if (run.Checkpoint == run.X && run.X > ZERO)
+            guide.Y += _buckets[_Cell(run.X)].Select(i => Objects[i])
+                .FirstOrDefault(m => m.Kind == Item.Post && m.X == run.X).Height;
+
+        return guide with { Y = _coast.Restore(guide) + run.Height };
+    }
+
     public bool Blocked(Run run) => _buckets[_Cell(run.X)].Any(i =>
         _Barrier(Objects[i], run) && Math.Abs(Objects[i].X - run.X) <= WIDTH + ONE && !run.Taken(i));
 
@@ -78,12 +96,15 @@ public sealed class Course
     public Run Step(Run current, Controls input)
     {
         var run = _Move(current, input);
+        if (_coast?.BelowStage(run) == true)
+            return _Respawn(run);
+
         return _buckets[_Cell(run.X)].Aggregate(run, (state, i) => _Touch(current, state, input, i));
     }
 
     private Run _Move(Run run, Controls input)
     {
-        var jump = input.Jump && run.Jumps < TWO;
+        var jump = input.Jump && run.Jumps < TWO && (_coast == null || run.Velocity <= DOUBLE);
         var launch = run.Jumps == ZERO ? JUMP : DOUBLE;
         var velocity = jump ? launch : run.Velocity - GRAVITY / FPS;
         var height = Math.Max(ZERO, run.Height + velocity / FPS);
@@ -93,14 +114,21 @@ public sealed class Course
         var speed = run.Boost > ZERO ? LAUNCH : baseSpeed;
         var axis = Math.Clamp(input.Axis, -ONE, ONE);
         var lane = Math.Clamp(run.Lane + input.Side * LANE_SPEED / FPS, -SIDE, SIDE);
-        return run with
+        var next = run with
         {
             Boost = Math.Max(ZERO, run.Boost - ONE),
             X = Math.Clamp(run.X + axis * speed / FPS, ZERO, Length),
-            Velocity = height == ZERO ? ZERO : velocity, Height = height,
-            Jumps = height == ZERO ? ZERO : jumps, Guard = Math.Max(ZERO, run.Guard - ONE),
+            Jumps = jumps, Guard = Math.Max(ZERO, run.Guard - ONE),
             Ticks = run.Ticks + ONE, Fire = input.Toggle != run.Fire,
             Lane = FreeSide ? lane : ZERO, FacingLeft = axis == ZERO ? run.FacingLeft : axis < ZERO
+        };
+        if (_coast != null)
+            return _coast.Move(run, next, Feet(run).Y, velocity, _path[ZERO].X, GRAVITY, input.Dash);
+
+        return next with
+        {
+            Velocity = height == ZERO ? ZERO : velocity, Height = height,
+            Jumps = height == ZERO ? ZERO : jumps
         };
     }
 
@@ -108,6 +136,9 @@ public sealed class Course
     {
         var marker = Objects[index];
         if (Math.Abs(marker.X - run.X) > WIDTH || run.Taken(index))
+            return run;
+
+        if (_coast != null && Math.Abs(Feet(run).Y - Position(marker.X).Y - marker.Height) > REACH)
             return run;
 
         if (marker.Kind == Item.Post)
@@ -126,12 +157,15 @@ public sealed class Course
         if (marker.Kind is Item.Ice or Item.Mist)
             return run.Take(index);
 
+        if (_coast == null && Math.Abs(marker.Height - run.Height) > REACH)
+            return run;
+
         return _Contact(previous, run, input, marker, index);
     }
 
     private static Run _Contact(Run previous, Run run, Controls input, Marker marker, int index)
     {
-        if (Math.Abs(marker.Lane - run.Lane) > WIDTH || Math.Abs(marker.Height - run.Height) > REACH)
+        if (Math.Abs(marker.Lane - run.Lane) > WIDTH)
             return run;
 
         return marker.Kind switch
@@ -150,5 +184,10 @@ public sealed class Course
 
     private static Run _Hurt(Run run) => run.Rings > ZERO
         ? run with { Rings = ZERO, Guard = GUARD, Velocity = DOUBLE }
-        : run with { X = run.Checkpoint, Height = ZERO, Velocity = ZERO, Guard = GUARD, Lane = ZERO, Jumps = ZERO };
+        : _Respawn(run);
+
+    private static Run _Respawn(Run run) => run with
+    {
+        X = run.Checkpoint, FootY = null, Height = ZERO, Velocity = ZERO, Guard = GUARD, Lane = ZERO, Jumps = ZERO
+    };
 }

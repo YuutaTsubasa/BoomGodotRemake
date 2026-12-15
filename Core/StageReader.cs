@@ -5,12 +5,6 @@ namespace Boom.Core;
 
 public static class StageReader
 {
-    private readonly record struct Edge(Vector2 A, Vector2 B, float Up)
-    {
-        public bool Covers(float x) => Up > WALKABLE && A.X <= x && B.X >= x && A.X < B.X;
-        public float Height(float x) => A.Y + (B.Y - A.Y) * (x - A.X) / (B.X - A.X);
-    }
-
     private readonly record struct Actor(string Name, Vector2 Point, float Z)
     {
         public Item? Kind => _Kind(Name);
@@ -55,7 +49,8 @@ public static class StageReader
 
         using var level = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, BEACH)));
         var root = level.RootElement;
-        return _Build(actors, _Point(root.GetProperty(SPAWN)), TELEPORT, _Coast(root));
+        var edges = _Coast(root);
+        return _Build(actors, _Point(root.GetProperty(SPAWN)), TELEPORT, edges, _Surfaces(root, actors, edges));
     }
 
     private static Actor[] _Actors(string file)
@@ -83,11 +78,24 @@ public static class StageReader
         return new(p.GetProperty(X).GetSingle(), p.GetProperty(Y).GetSingle());
     }
 
-    private static Edge[] _Coast(JsonElement root)
+    private static CoastEdge[] _Coast(JsonElement root)
     {
         const string LAYERS = "collisionLayers", EDGES = "edges", START = "start", END = "end", NORMAL = "normal";
         return root.GetProperty(LAYERS)[ZERO].GetProperty(EDGES).EnumerateArray().Select(edge =>
-            new Edge(_Point(edge.GetProperty(START)), _Point(edge.GetProperty(END)), _Point(edge.GetProperty(NORMAL)).Y)).ToArray();
+            new CoastEdge(_Point(edge.GetProperty(START)), _Point(edge.GetProperty(END)), _Point(edge.GetProperty(NORMAL)).Y)).ToArray();
+    }
+
+    private static Coast _Surfaces(JsonElement root, Actor[] actors, CoastEdge[] edges)
+    {
+        const string BODY = "body", RADIUS = "radius", SNAP = "groundSnap", WALK = "walkableNormal", HEIGHT = "height";
+        const string TUNING = "tuning", TERMINAL = "terminalSpeed", PLATFORM = "INST_CrumblingPlatform";
+        const float WIDTH = 5;
+        var body = root.GetProperty(BODY);
+        var platforms = actors.Where(a => a.Name.StartsWith(PLATFORM, StringComparison.Ordinal))
+            .Select(a => new CoastEdge(a.Point, a.Point + Vector2.UnitX * WIDTH, ONE));
+        return new([.. edges, .. platforms], body.GetProperty(RADIUS).GetSingle(), body.GetProperty(HEIGHT).GetSingle(),
+            body.GetProperty(SNAP).GetSingle(),
+            body.GetProperty(WALK).GetSingle(), root.GetProperty(TUNING).GetProperty(TERMINAL).GetSingle());
     }
 
     private static Vector2 _Spawn(string path)
@@ -101,7 +109,7 @@ public static class StageReader
         return new(BitConverter.ToSingle(data, index), BitConverter.ToSingle(data, index + FIELD));
     }
 
-    private static Edge[] _Forest(string path)
+    private static CoastEdge[] _Forest(string path)
     {
         const int VERSION = 2, KIND = 7, MAX = 10000, BOUNDS = 24, SKIP = 20, EXTRA = 28;
         using var stream = new BinaryReader(File.OpenRead(path));
@@ -121,11 +129,11 @@ public static class StageReader
             stream.BaseStream.Position += SKIP;
             var normal = stream.ReadSingle();
             stream.BaseStream.Position += EXTRA;
-            return new Edge(start, end, normal);
+            return new CoastEdge(start, end, normal);
         }).ToArray();
     }
 
-    private static Course _Build(Actor[] actors, Vector2 start, string goal, Edge[] edges)
+    private static Course _Build(Actor[] actors, Vector2 start, string goal, CoastEdge[] edges, Coast? coast = null)
     {
         const float MAX = 5000;
         var end = actors.Single(a => a.Name.StartsWith(goal, StringComparison.Ordinal)).Point;
@@ -142,7 +150,7 @@ public static class StageReader
             .Select(a => new Marker(a.Kind!.Value, a.Point.X - start.X,
                 a.Kind == Item.Crystal ? ONE : a.Point.Y - track.Position(a.Point.X - start.X).Y, a.Name))
             .Where(m => m.Kind == Item.Post || Math.Abs(m.Height) <= REACH).ToArray();
-        return new Course(path, items);
+        return new Course(path, items, coast: coast);
     }
 
     private static void _Bridge(Vector3[] path)
@@ -162,14 +170,14 @@ public static class StageReader
         });
     }
 
-    private static Vector3[] _Trace(Vector2 start, Vector2 end, Edge[] edges, Vector2[] posts, int count)
+    private static Vector3[] _Trace(Vector2 start, Vector2 end, CoastEdge[] edges, Vector2[] posts, int count)
     {
         const float WEIGHT = 4, SQUARED = 2;
         Step[] previous = [new(start, ZERO, null)];
         Array.ForEach(Enumerable.Range(ONE, count).ToArray(), index =>
         {
             var x = Math.Min(end.X, start.X + index * SPACING);
-            var options = edges.Where(e => e.Covers(x)).Select(e => e.Height(x)).Distinct();
+            var options = edges.Where(e => e.Up > WALKABLE && e.Covers(x)).Select(e => e.Height(x)).Distinct();
             var anchor = posts.Where(p => Math.Abs(p.X - x) <= SPACING).ToArray();
             previous = options.DefaultIfEmpty(previous.MinBy(step => step.Cost)!.Point.Y).Select(y =>
             {
