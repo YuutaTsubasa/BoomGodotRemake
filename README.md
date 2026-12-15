@@ -75,7 +75,9 @@ melt ice or freeze mist when prompted. Gamepad A jumps, X dashes and
 Y toggles elements. Spikes consume rings or send you back to the last
 post. SC crystal boxes are moved onto the main path. Enemy encounters
 use simplified contact rules. The animated hero comes from the local
-Wii U source. A blue ball substitutes if that source is absent.
+Wii U source. A Godot shader draws the missing irises and pupils on the
+two eye surfaces. SC turns the character slightly toward the camera in
+side view. A blue ball substitutes if the Wii U source is absent.
 
 Rise of Lyric uses a third-person chase camera. Hold Up to advance,
 Down to reverse and Left/Right to steer. Shift dashes through guards.
