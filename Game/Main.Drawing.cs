@@ -152,35 +152,6 @@ public partial class Main
         _Centered(NAMES[(int)game], center, middle + width * LAST, (int)(width * SUB), ACCENTS[(int)game], true);
     }
 
-    private void _Stage()
-    {
-        const int BAR_Y = 78, LABEL = 49, SCORE = 760, CLOCK = 1090, LINE = 5;
-        const string RINGS = "{0} rings", TIME = @"mm\:ss\.ff", ICE = "ICE", FIRE = "FIRE", SHARDS = "{0} shards";
-        const string SWITCH = "X    Switch element", HIT = "Recovering";
-        const int STATE = 915, HINT = 154, HINT_W = 360, HINT_H = 54;
-        var run = State.Run;
-        if (_stage == null)
-            _Practice(run);
-
-        DrawRect(new(FIRST, FIRST, WIDTH, BAR_Y), BAR);
-        DrawRect(new(FIRST, BAR_Y, WIDTH * run.X / _library.Track.Length, LINE), GOLD);
-        _Label(StageName, PADDING, LABEL, MEDIUM, WHITE, true);
-        _Label(string.Format(RINGS, run.Rings), SCORE, LABEL, MEDIUM, GOLD);
-        var clock = TimeSpan.FromSeconds((double)run.Ticks / Course.FPS);
-        _Label(clock.ToString(TIME), CLOCK, LABEL, MEDIUM, WHITE);
-        if (State.Game == Title.FireAndIce)
-            _Label(run.Fire ? FIRE : ICE, STATE, LABEL, MEDIUM, run.Fire ? Colors.Orange : Colors.LightSkyBlue, true);
-        else if (State.Game == Title.ShatteredCrystal)
-            _Label(string.Format(SHARDS, run.Shards), STATE, LABEL, SMALL, MIST);
-
-        var blocked = _library.Track.Blocked(run);
-        if (!blocked && run.Guard == FIRST)
-            return;
-
-        DrawRect(new(CENTER - HINT_W * HALF, HINT - LARGE, HINT_W, HINT_H), BAR);
-        _Centered(blocked ? SWITCH : HIT, CENTER, HINT, MEDIUM, GOLD);
-    }
-
     private void _Practice(Run run)
     {
         const int FLOOR = 528, UNIT = 38, RADIUS = 28, ORIGIN = 310;

@@ -36,6 +36,7 @@ public partial class Main : Control
             title => Media ? StageReader.Read(StageDirectory, title) : Course.Practice());
         _library.Changed += _Changed;
         Array.ForEach(TITLES, _CreatePanel);
+        AddChild(_minimap);
         _Changed(State);
         _Layout(FIRST);
         _Smoke();
@@ -51,6 +52,7 @@ public partial class Main : Control
 
     private void _Changed(Session session)
     {
+        _minimap.Display(_library.Track, session);
         if (_lastPage == session.Page)
             return;
 
