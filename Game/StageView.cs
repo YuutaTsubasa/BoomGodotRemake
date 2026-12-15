@@ -17,6 +17,7 @@ internal sealed partial class StageView
     private readonly Course _course;
     private readonly bool _isShatteredCrystal;
     private readonly bool _usesCrystalRig;
+    private readonly CoastDevices? _devices;
     private CrystalMotion _crystalMotion = CrystalMotion.Rest;
     private Vector3 _center;
     private CoastCamera _previousCamera, _currentCamera;
@@ -31,7 +32,10 @@ internal sealed partial class StageView
         _isShatteredCrystal = title == Title.ShatteredCrystal;
         var scene = StageModel.Load(Path.Combine(folder, title + StageReader.EXTENSION), course.AllowsLateralMovement);
         if (_isShatteredCrystal)
+        {
             _ClearLane(scene);
+            _devices = new CoastDevices(scene);
+        }
 
         const string CRYSTAL = "ShatteredCrystal.Hero.glb";
         var native = Path.Combine(folder, CRYSTAL);
@@ -174,8 +178,11 @@ internal sealed partial class StageView
         _hero.Rotation = Vector3.Up * (run.FacingLeft ? profile : -profile);
         if (_isShatteredCrystal)
         {
+            const float PAUSED_FRACTION = 0;
+            var fraction = run.Phase == Page.Playing ? (float)Engine.GetPhysicsInterpolationFraction() : PAUSED_FRACTION;
+            _devices?.Display(run.Ticks, fraction);
             var frame = run.Phase == Page.Playing
-                ? _previousCamera.Interpolate(_currentCamera, (float)Engine.GetPhysicsInterpolationFraction())
+                ? _previousCamera.Interpolate(_currentCamera, fraction)
                 : _currentCamera;
             _CoastView(frame);
             return;

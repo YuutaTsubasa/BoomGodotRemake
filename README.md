@@ -63,6 +63,10 @@ It updates at the physics rate and interpolates the player and camera together.
 Brief direction changes keep the view ahead steady. Some pots
 and foliage sit behind the walking lane to keep the feet visible.
 
+On the main plane, flat anchor and fan placeholders get procedural 3D
+parts for side visibility. Fans rotate during gameplay. These are visual
+details only. They do not add grapple or lift mechanics.
+
 New saves retain the player's vertical position, including mid-jump.
 Older saves use the nearest surface to the former guided route. The
 guide also preserves the map overview and collectible indices.
