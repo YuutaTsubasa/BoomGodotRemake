@@ -122,3 +122,56 @@ foreach ($file in Get-ChildItem Assets/Stages/*.asset.json) {
     Set-Content -LiteralPath $stamp -Value "$key-$((Get-FileHash $output).Hash)"
     Write-Host "Built $name."
 }
+
+$export = Join-Path $PSScriptRoot 'Pipeline/Export-StageData.ps1'
+foreach ($file in Get-ChildItem Assets/Devices/*.asset.json -ErrorAction SilentlyContinue) {
+    $recipe = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
+    if (!$recipe.output -or !$recipe.geometry -or !$recipe.movingParts) { continue }
+    $game = if ($recipe.game) { $recipe.game } else { 'ShatteredCrystal' }
+    if ($game -notin 'RiseOfLyric','FireAndIce','ShatteredCrystal') { throw "Invalid device game in $file." }
+    $source = (Get-Content -Raw "Assets/$game.ogv.asset.json" | ConvertFrom-Json).source
+    $rom = Get-Item -LiteralPath "__ROMs__/$source" -ErrorAction SilentlyContinue
+    if (!$rom) { continue }
+    $name = $recipe.output
+    $deviceDir = "private/devices/$($recipe.source.TrimStart('/'))"
+    $extracted = "$deviceDir/$($recipe.geometry).glb"
+    $output = "$stage/Devices/$name"
+    $stamp = "$cache/Devices.$name.digest"
+    $sources = Get-Item Pipeline/CrystalDevice.cs,Pipeline/CrystalSection.cs,Pipeline/DeviceAsset.cs,Pipeline/DeviceRecipe.cs,Pipeline/Program.cs,Prepare-Stages.ps1
+    $key = "$revision-$((Get-FileHash $file.FullName).Hash)-$($rom.Length)-$($rom.LastWriteTimeUtc.Ticks)-" + (($sources | Sort-Object FullName | Get-FileHash).Hash -join '-')
+    if ((Test-Path -LiteralPath $output) -and (Test-Path -LiteralPath $extracted) -and (Test-Path -LiteralPath $stamp) -and
+        (Get-Content -LiteralPath $stamp) -eq "$key-$((Get-FileHash $output).Hash)") { continue }
+    if (!$ready) {
+        Initialize-AssetLinks
+        $ready = $true
+    }
+    $archive = "$cache/sc-beach.asan"
+    if (!(Test-Path -LiteralPath $archive) -or !(Get-Item -LiteralPath $archive).Length -or
+        $recipe.source -ne '/Levels/Coast/Beach01/All_Combined.asan.cooked') {
+        $archive = "$cache/device.$($recipe.geometry).asan"
+        & $export -Arguments @($cli, 'read-cci', $rom.FullName, $recipe.source) -Destination $archive
+    }
+    New-Item -ItemType Directory -Force -Path $deviceDir | Out-Null
+    $texIndex = 0
+    foreach ($tga in ($recipe.textures.PSObject.Properties | ForEach-Object { $_.Value } | Select-Object -Unique)) {
+        $texId = "sc.device.$texIndex"
+        $texRecipe = "$cache/$texId.asset.json"
+        @{
+            version = 1; game = 'sc'; kind = 'texture'; format = 'png'
+            id = $texId; source = $recipe.source; parameters = @{ selector = $tga }
+        } | ConvertTo-Json | Set-Content -Encoding ascii -LiteralPath $texRecipe
+        dotnet $cli import-cci $rom.FullName $texRecipe $cache
+        if ($LASTEXITCODE) { throw "Cannot import $tga." }
+        $stem = [IO.Path]::GetFileNameWithoutExtension($tga)
+        Copy-Item -Force -LiteralPath "$cache/$texId.png" -Destination "$deviceDir/$stem.png"
+        $texIndex++
+    }
+    dotnet run --project Pipeline -- --sc-device $file.FullName $archive "$extracted.tmp"
+    if ($LASTEXITCODE) { throw "Cannot extract $($recipe.geometry)." }
+    Move-Item -Force -LiteralPath "$extracted.tmp" -Destination $extracted
+    dotnet run --project Pipeline -- --devices
+    if ($LASTEXITCODE) { throw "Cannot pack $name." }
+    if (!(Test-Path -LiteralPath $output) -or !(Get-Item -LiteralPath $output).Length) { throw "Cannot build Devices/$name." }
+    Set-Content -LiteralPath $stamp -Value "$key-$((Get-FileHash $output).Hash)"
+    Write-Host "Built Devices/$name."
+}

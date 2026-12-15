@@ -1,4 +1,21 @@
 {
-  "source": "Fan.glb",
+  "game": "ShatteredCrystal",
+  "source": "/Levels/Coast/Beach01/All_Combined.asan.cooked",
+  "geometry": "STATIC_TailsFanA",
+  "staticParts": [
+    "STATIC_TailsFanAPart2",
+    "STATIC_TailsFanAGlow1",
+    "STATIC_TailsFanAWind5m"
+  ],
+  "movingParts": [
+    "STATIC_TailsFanAPart1"
+  ],
+  "spinUp": true,
+  "textures": {
+    "main.png": "TailsFanAMain1_C.tga",
+    "glow.png": "TailsFanAGlow1_C.tga",
+    "wind.png": "TailsFanAWind9_C.tga"
+  },
+  "output": "Fan.glb",
   "motionNode": "Rotor"
 }
