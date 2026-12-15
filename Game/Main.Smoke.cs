@@ -31,12 +31,12 @@ public partial class Main
             await ToSignal(GetTree().CreateTimer(WAIT), SceneTreeTimer.SignalName.Timeout);
             Array.ForEach(TITLES, _Exercise);
             GD.Print(PASS);
-            GetTree().Quit();
+            _Quit();
         }
         catch (Exception error)
         {
             GD.PushError(error.ToString());
-            GetTree().Quit(FAILURE);
+            _Quit(FAILURE);
         }
     }
 

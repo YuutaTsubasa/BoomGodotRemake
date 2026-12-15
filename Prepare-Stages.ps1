@@ -175,3 +175,47 @@ foreach ($file in Get-ChildItem Assets/Devices/*.asset.json -ErrorAction Silentl
     Set-Content -LiteralPath $stamp -Value "$key-$((Get-FileHash $output).Hash)"
     Write-Host "Built Devices/$name."
 }
+
+$audioReady = $false
+foreach ($file in Get-ChildItem Assets/Audio/*.asset.json) {
+    $game = $file.Name.Split('.')[0]
+    if ($game -notin 'RiseOfLyric','FireAndIce','ShatteredCrystal') { throw "Invalid audio reference $file." }
+    $source = (Get-Content -Raw "Assets/$game.ogv.asset.json" | ConvertFrom-Json).source
+    $rom = Get-Item -LiteralPath "__ROMs__/$source" -ErrorAction SilentlyContinue
+    if (!$rom) { continue }
+    $recipe = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
+    $theme = $recipe.theme
+    if ($theme -cnotmatch '^(rol|sc|fi)\.music\.title$') { throw "Invalid theme in $file." }
+    $names = @('Theme') + @(foreach ($bank in $recipe.banks.PSObject.Properties) {
+        $bank.Value.PSObject.Properties.Name
+    })
+    $output = "$stage/Audio/$game"
+    $stamp = "$cache/Audio.$game.digest"
+    $sources = Get-Item $file.FullName,Audio/Program.cs,Audio/Boom.Audio.csproj
+    $key = "$revision-$($rom.Length)-$($rom.LastWriteTimeUtc.Ticks)-" + (($sources | Get-FileHash).Hash -join '-')
+    $files = @($names | ForEach-Object { "$output/$_.wav" })
+    if ((Test-Path $stamp) -and !($files | Where-Object { !(Test-Path -LiteralPath $_) }) -and
+        (Get-Content -LiteralPath $stamp) -eq ($key + '-' + ((Get-FileHash -LiteralPath $files).Hash -join '-'))) { continue }
+    if (!$ready) {
+        Initialize-AssetLinks
+        $ready = $true
+    }
+    if (!$audioReady) {
+        dotnet build Audio -m:4 "-p:AssetLinksDir=$((Get-Item $cli).DirectoryName)"
+        if ($LASTEXITCODE) { throw 'Cannot build sound importer.' }
+        $audioReady = $true
+    }
+    $link = "$base/assets/links/$theme.asset.json"
+    if ($game -eq 'RiseOfLyric') {
+        $disc = [IO.Path]::ChangeExtension($rom.FullName,'.disckey')
+        dotnet $cli import-wux $rom.FullName $disc '__ROMs__/wiiu-common.key' $link $cache
+    } else {
+        dotnet $cli import-cci $rom.FullName $link $cache
+    }
+    if ($LASTEXITCODE) { throw "Cannot import $theme." }
+    dotnet Audio/bin/Debug/net11.0/Boom.Audio.dll $file.FullName $rom.FullName $output
+    if ($LASTEXITCODE) { throw "Cannot import $game sound effects." }
+    Move-Item -Force -LiteralPath "$cache/$theme.wav" -Destination "$output/Theme.wav"
+    Set-Content -LiteralPath $stamp -Value ($key + '-' + ((Get-FileHash -LiteralPath $files).Hash -join '-'))
+    Write-Host "Built audio for $game."
+}

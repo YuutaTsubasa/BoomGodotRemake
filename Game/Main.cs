@@ -24,6 +24,8 @@ public partial class Main : Control
     private readonly bool[] _used = new bool[Session.SLOTS];
     private Page? _lastPage;
     private Library _library = null!;
+    private GameAudio? _audio;
+    private bool _dashing;
     private string? _error;
     private bool _jump;
     private bool _toggle;
@@ -41,6 +43,9 @@ public partial class Main : Control
         _library = new Library(new Saves(ProjectSettings.GlobalizePath(_SaveDirectory())),
             title => Media ? StageReader.Read(StageDirectory, title) : Course.Practice());
         _library.Changed += _Changed;
+        if (Media)
+            _audio = new GameAudio(this);
+
         Array.ForEach(TITLES, _CreatePanel);
         AddChild(_minimap);
         _Changed(State);
@@ -59,6 +64,12 @@ public partial class Main : Control
 
     private void _Changed(Session session)
     {
+        if (_lastPage != session.Page || session.Page == Page.Library)
+            _audio?.Display(session);
+
+        if (_lastPage == Page.Playing && session.Page == Page.Outro)
+            _audio?.Play(Sound.Clear);
+
         _minimap.Display(_library.Track, session);
         if (_lastPage == Page.Playing && session.Page is Page.Playing or Page.Outro)
             _stage?.AdvanceCamera(session.Run);
@@ -86,6 +97,7 @@ public partial class Main : Control
 
     private void _LoadStage()
     {
+        _dashing = false;
         _toggle = false;
         _jump = false;
         if (State.Page is not (Page.Playing or Page.Chase or Page.Encounter or Page.Outro or Page.Results))
@@ -191,7 +203,13 @@ public partial class Main : Control
             const string DOWN = "ui_down", UP = "ui_up";
             var horizontal = Input.GetAxis(LEFT, RIGHT);
             var forward = _library.Track.AllowsLateralMovement ? Input.GetAxis(DOWN, UP) : horizontal;
-            _library.Tick(new Controls(forward, _jump, Dash, _toggle, horizontal));
+            var before = State.Run;
+            var dash = Dash;
+            _library.Tick(new Controls(forward, _jump, dash, _toggle, horizontal));
+            if (_audio != null)
+                ActionSounds.Play(_library.Track, before, State.Run, dash && !_dashing, _audio.Play);
+
+            _dashing = dash && State.Page == Page.Playing;
             _toggle = false;
         }
         catch (Exception error) when (_IsStorageError(error))
@@ -214,9 +232,9 @@ public partial class Main : Control
         if (input.IsActionPressed(BACK))
         {
             if (State.Page == Page.Library)
-                GetTree().Quit();
+                _Quit();
             else
-                _Try(_library.Back);
+                _Try(_library.Back, Sound.Back);
 
             return;
         }
@@ -224,7 +242,7 @@ public partial class Main : Control
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Y }
             or InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.Y })
         {
-            _Try(_library.RequestDelete);
+            _Try(_library.RequestDelete, Sound.Select);
             return;
         }
 
@@ -241,9 +259,9 @@ public partial class Main : Control
         }
 
         if (input.IsActionPressed(LEFT))
-            _library.Move(PREVIOUS_OPTION);
+            _Try(() => _library.Move(PREVIOUS_OPTION), Sound.Move);
         else if (input.IsActionPressed(RIGHT))
-            _library.Move(NEXT_OPTION);
+            _Try(() => _library.Move(NEXT_OPTION), Sound.Move);
     }
 
     private void _Accept()
@@ -254,14 +272,14 @@ public partial class Main : Control
             return;
         }
 
-        _Try(_library.Accept);
+        _Try(_library.Accept, State.Page is Page.Slots or Page.ConfirmDelete ? Sound.Confirm : Sound.Select);
     }
 
     private void _Click(InputEventMouseButton click)
     {
         if (click.ButtonIndex == MouseButton.Right)
         {
-            _Try(_library.Back);
+            _Try(_library.Back, Sound.Back);
             return;
         }
 
@@ -292,11 +310,14 @@ public partial class Main : Control
     private static bool _IsStorageError(Exception error) =>
         error is IOException or InvalidDataException or UnauthorizedAccessException;
 
-    private void _Try(Action action)
+    private void _Try(Action action, Sound? sound = null)
     {
         try
         {
+            var before = State;
             action();
+            if (sound.HasValue && State != before)
+                _audio?.Play(sound.Value);
         }
         catch (Exception error) when (_IsStorageError(error))
         {
@@ -313,7 +334,21 @@ public partial class Main : Control
         _Try(() =>
         {
             _library.Save();
-            GetTree().Quit();
+            _Quit();
         });
+    }
+
+    private async void _Quit(int code = 0)
+    {
+        const double AUDIO_DRAIN = .08;
+        var tree = GetTree();
+        if (_audio != null)
+        {
+            _audio.Stop();
+            ProcessMode = ProcessModeEnum.Disabled;
+            await ToSignal(tree.CreateTimer(AUDIO_DRAIN), SceneTreeTimer.SignalName.Timeout);
+        }
+
+        tree.Quit(code);
     }
 }

@@ -3,7 +3,8 @@ param(
     [string] $Godot,
     [switch] $Editor,
     [switch] $Smoke,
-    [switch] $NoMedia
+    [switch] $NoMedia,
+    [switch] $Mute
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,7 +35,8 @@ try {
         & ./Prepare-Stages.ps1
     }
     Invoke-BoomStep dotnet @('build', 'Game', '-m:4')
-    $project = @('--path', 'Game', '--audio-driver', 'Dummy')
+    $project = @('--path', 'Game')
+    if ($Smoke -or $Mute) { $project += @('--audio-driver', 'Dummy') }
     $flags = @()
     if ($NoMedia) { $flags += '--no-media' }
     if ($Smoke) {
