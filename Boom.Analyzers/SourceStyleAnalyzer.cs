@@ -62,9 +62,20 @@ public sealed class SourceStyleAnalyzer : DiagnosticAnalyzer
         "YTS0012", "Prefer an early return", "Invert this condition and return early",
         CATEGORY, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor NUMBER_ALIAS = new(
+        "YTS0024", "Name numeric constants by purpose", "Replace '{0}' with a name describing what the value represents",
+        CATEGORY, DiagnosticSeverity.Error, isEnabledByDefault: true);
+
+    private const string NUMBER_WORD = "(?:ZERO|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|ELEVEN|TWELVE|" +
+        "THIRTEEN|FOURTEEN|FIFTEEN|SIXTEEN|SEVENTEEN|EIGHTEEN|NINETEEN|TWENTY|THIRTY|FORTY|FIFTY|SIXTY|" +
+        "SEVENTY|EIGHTY|NINETY|HUNDRED|THOUSAND|MILLION|BILLION|TRILLION|QUADRILLION|QUINTILLION)";
+    private static readonly Regex NUMBER_NAME = new(
+        @"\A(?:(?:NEGATIVE|MINUS|POSITIVE|PLUS)_?)?" + NUMBER_WORD + @"(?:_?(?:(?:POINT|AND)_?)?" + NUMBER_WORD + @")*\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         [MAGIC_NUMBER, COMMENT, MAGIC_STRING, CONSTANT_NAME, NESTED_TYPE_ORDER, PRIVATE_METHOD_NAME,
-            PRIVATE_FIELD_NAME, FOR_LOOP, WHILE_LOOP, LOOP_PRAGMA, BITWISE_OPERATOR, EARLY_RETURN];
+            PRIVATE_FIELD_NAME, FOR_LOOP, WHILE_LOOP, LOOP_PRAGMA, BITWISE_OPERATOR, EARLY_RETURN, NUMBER_ALIAS];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -75,6 +86,7 @@ public sealed class SourceStyleAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxTreeAction(_CheckComments);
         context.RegisterSyntaxTreeAction(_CheckLoopPragmas);
         context.RegisterSyntaxNodeAction(_CheckFieldName, SyntaxKind.VariableDeclarator);
+        context.RegisterSyntaxNodeAction(_CheckNumberAlias, SyntaxKind.VariableDeclarator);
         context.RegisterSyntaxNodeAction(_CheckNestedTypeOrder, SyntaxKind.ClassDeclaration,
             SyntaxKind.StructDeclaration, SyntaxKind.InterfaceDeclaration, SyntaxKind.RecordDeclaration,
             SyntaxKind.RecordStructDeclaration, SyntaxKind.EnumDeclaration, SyntaxKind.DelegateDeclaration);
@@ -181,6 +193,27 @@ public sealed class SourceStyleAnalyzer : DiagnosticAnalyzer
                 or SyntaxKind.SingleLineDocumentationCommentTrivia or SyntaxKind.MultiLineDocumentationCommentTrivia)
             .ToList()
             .ForEach(comment => context.ReportDiagnostic(Diagnostic.Create(COMMENT, comment.GetLocation())));
+    }
+
+    private static void _CheckNumberAlias(SyntaxNodeAnalysisContext context)
+    {
+        var variable = (VariableDeclaratorSyntax)context.Node;
+        var name = variable.Identifier;
+        if (!NUMBER_NAME.IsMatch(name.ValueText))
+            return;
+
+        var type = context.SemanticModel.GetDeclaredSymbol(variable, context.CancellationToken) switch
+        {
+            IFieldSymbol { IsConst: true } field => field.Type,
+            IFieldSymbol { IsStatic: true, IsReadOnly: true } field => field.Type,
+            ILocalSymbol { IsConst: true } local => local.Type,
+            _ => null
+        };
+        if (type?.SpecialType is SpecialType.System_Byte or SpecialType.System_SByte
+            or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32
+            or SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_IntPtr or SpecialType.System_UIntPtr
+            or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal)
+            context.ReportDiagnostic(Diagnostic.Create(NUMBER_ALIAS, name.GetLocation(), name.ValueText));
     }
 
     private static void _CheckFieldName(SyntaxNodeAnalysisContext context)

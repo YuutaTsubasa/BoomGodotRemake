@@ -200,4 +200,20 @@ and before scaling. All atlas inputs use the same slice hash checks as video.
 Only reference JSON belongs in `Assets/`. Keep ROMs, keys, temporary data
 (`private/`) and converted media (`Game/Generated/`) local and out of CI.
 Unit tests use synthetic bytes. Integration tests use local conversions when available.
-All C# projects consume the supplied Boom.Analyzers via Directory.Build.props.
+
+### Numeric constants
+
+`Directory.Build.props` applies Boom.Analyzers to Core, Game, Pipeline and Tests.
+Name a constant for the value it controls. For example, `DOUBLE_JUMP_VELOCITY`
+and `DAMAGE_KNOCKBACK_VELOCITY` can be tuned independently even when equal.
+
+- `YTS0001` requires names for gameplay values and format details. Ordinary
+  integer expressions can use `items[0]`, `items[^1]`, `index + 1`, `index - 1`,
+  comparisons and patterns against zero, and zero as a parameter default.
+  The first positional argument to `Enumerable.Range` can be `0` or `1`.
+- `YTS0024` rejects names that only spell out a number, such as `ZERO`,
+  `NEGATIVE_ONE` or `FORTY_TWO`, on built-in numeric `const` fields, local
+  constants and `static readonly` fields. Names like `PLAYER_ONE` are valid.
+  Reviewers still check that each name explains the value's purpose.
+
+Run `dotnet run --project Tests` to exercise the rules against C# snippets.
