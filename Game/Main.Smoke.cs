@@ -55,6 +55,9 @@ public partial class Main
         if (State.Page != Page.Playing || !_minimap.Visible)
             throw new InvalidOperationException("New files should enter gameplay immediately after the intro.");
 
+        if (title == Title.ShatteredCrystal && _stage != null)
+            _CheckCoastDevices();
+
         _library.Tick(FORWARD_INPUT, true);
         var playing = State;
         if (playing.Page != Page.Playing || playing.Slot != TEST_SLOT || playing.Run.Height <= 0)
@@ -70,6 +73,28 @@ public partial class Main
         _Finish();
         _Press(BACK);
         _Press(RIGHT);
+    }
+
+    private void _CheckCoastDevices()
+    {
+        const string ANCHORS = "INST_BungeeAnchor*", FANS = "INST_TailsFan*", MESH = "MeshInstance3D", ALL = "*";
+        const float MIN_HEIGHT = .5f, LANE_DEPTH = 2;
+        var scene = GetViewport().GetCamera3D().GetParent();
+        Array.ForEach(new[] { ANCHORS, FANS }, pattern =>
+        {
+            var devices = scene.FindChildren(pattern, MESH, true, false).OfType<MeshInstance3D>()
+                .Where(node => Math.Abs(node.GlobalPosition.Z) < LANE_DEPTH).ToArray();
+            if (devices.Length == 0)
+                throw new InvalidOperationException($"Missing SC devices matching {pattern}.");
+
+            Array.ForEach(devices, device =>
+            {
+                var parts = device.FindChildren(ALL, MESH, true, false).OfType<MeshInstance3D>().Prepend(device);
+                if (!parts.Any(part => part.Mesh != null && part.IsVisibleInTree() &&
+                    (part.GlobalTransform * part.GetAabb()).Size.Y >= MIN_HEIGHT))
+                    throw new InvalidOperationException($"No visible side profile for {device.Name}.");
+            });
+        });
     }
 
     private void _Finish()
