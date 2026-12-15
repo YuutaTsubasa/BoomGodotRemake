@@ -7,8 +7,9 @@ namespace Boom.Pipeline;
 
 public sealed class CrystalGlb
 {
-    private const int ZERO = 0, ONE = 1, TWO = 2, FOUR = 4, FLOAT = 5126, SHORT = 5123, BYTE = 5121;
-    private const string SCALAR = "SCALAR", UV = "VEC2", VECTOR = "VEC3", QUAD = "VEC4", MATRIX = "MAT4";
+    private const int FLOAT = 5126, UNSIGNED_SHORT = 5123, UNSIGNED_BYTE = 5121;
+    private const int CHUNK_ALIGNMENT = 4, SINGLE_VALUE_PER_ELEMENT = 1;
+    private const string SCALAR = "SCALAR", VEC2 = "VEC2", VEC3 = "VEC3", VEC4 = "VEC4", MAT4 = "MAT4";
     private readonly MemoryStream _binary = new();
     private readonly List<object> _views = [];
     private readonly List<object> _fields = [];
@@ -23,25 +24,27 @@ public sealed class CrystalGlb
     private byte[] _Write(CrystalRig rig, byte[][] maps)
     {
         const string VERSION = "2.0", PNG = "image/png", NAME = "CrystalHero";
-        var joints = Enumerable.Range(ZERO, rig.Bones.Length).ToArray();
+        const int SCENE_INDEX = 0, MESH_INDEX = 0, SKIN_INDEX = 0, FIRST_TEXTURE_INDEX = 0;
+        const int NON_METALLIC = 0;
+        var joints = Enumerable.Range(CrystalBone.ROOT_INDEX, rig.Bones.Length).ToArray();
         var nodes = joints.Select(i => _Joint(rig.Bones, i)).ToList();
-        nodes.Add(new { name = NAME, mesh = ZERO, skin = ZERO });
+        nodes.Add(new { name = NAME, mesh = MESH_INDEX, skin = SKIN_INDEX });
         var inverse = Array.ConvertAll(rig.Bones, b => _Inverse(b.Bind));
-        var matrices = _Field(inverse, MATRIX, FLOAT);
+        var matrices = _Field(inverse, MAT4, FLOAT);
         var primitives = Array.ConvertAll(rig.Parts, _Primitive);
         var images = Array.ConvertAll(maps, png => new { mimeType = PNG, bufferView = _View(png) });
-        var textures = Enumerable.Range(ZERO, maps.Length).Select(source => new { source }).ToArray();
+        var textures = Enumerable.Range(FIRST_TEXTURE_INDEX, maps.Length).Select(source => new { source }).ToArray();
         var materials = textures.Select(t => new
         {
             doubleSided = true,
-            pbrMetallicRoughness = new { baseColorTexture = new { index = t.source }, metallicFactor = ZERO }
+            pbrMetallicRoughness = new { baseColorTexture = new { index = t.source }, metallicFactor = NON_METALLIC }
         });
         var animations = Array.ConvertAll(rig.Clips, _Animation);
         var document = new
         {
-            asset = new { version = VERSION }, scene = ZERO,
-            scenes = new[] { new { nodes = new[] { ZERO, joints.Length } } }, nodes,
-            skins = new[] { new { skeleton = ZERO, joints, inverseBindMatrices = matrices } },
+            asset = new { version = VERSION }, scene = SCENE_INDEX,
+            scenes = new[] { new { nodes = new[] { CrystalBone.ROOT_INDEX, joints.Length } } }, nodes,
+            skins = new[] { new { skeleton = CrystalBone.ROOT_INDEX, joints, inverseBindMatrices = matrices } },
             meshes = new[] { new { primitives } }, images, textures, materials, animations,
             accessors = _fields, bufferViews = _views, buffers = new[] { new { byteLength = _binary.Length } }
         };
@@ -55,13 +58,13 @@ public sealed class CrystalGlb
     private static object _Joint(CrystalBone[] bones, int index)
     {
         var joint = bones[index];
-        var local = joint.Parent < ZERO ? joint.Bind : joint.Bind * _Inverse(bones[joint.Parent].Bind);
+        var local = int.IsNegative(joint.Parent) ? joint.Bind : joint.Bind * _Inverse(bones[joint.Parent].Bind);
         var q = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(local));
-        var children = Enumerable.Range(ZERO, bones.Length).Where(i => bones[i].Parent == index).ToArray();
+        var children = Enumerable.Range(CrystalBone.ROOT_INDEX, bones.Length).Where(i => bones[i].Parent == index).ToArray();
         return new
         {
             name = joint.Name, translation = _Components(local.Translation), rotation = new[] { q.X, q.Y, q.Z, q.W },
-            children = children.Length == ZERO ? null : children
+            children = children is [] ? null : children
         };
     }
 
@@ -75,13 +78,13 @@ public sealed class CrystalGlb
         var joints = part.Vertices.SelectMany(v => v.Joints).ToArray();
         var attributes = new
         {
-            POSITION = _Field(positions, VECTOR, FLOAT, min, max),
-            NORMAL = _Field(Array.ConvertAll(part.Vertices, v => v.Normal), VECTOR, FLOAT),
-            TEXCOORD_0 = _Field(Array.ConvertAll(part.Vertices, v => v.Uv), UV, FLOAT),
-            JOINTS_0 = _Field(joints, QUAD, BYTE, elements: FOUR),
-            WEIGHTS_0 = _Field(Array.ConvertAll(part.Vertices, v => v.Weights), QUAD, FLOAT)
+            POSITION = _Field(positions, VEC3, FLOAT, min, max),
+            NORMAL = _Field(Array.ConvertAll(part.Vertices, v => v.Normal), VEC3, FLOAT),
+            TEXCOORD_0 = _Field(Array.ConvertAll(part.Vertices, v => v.Uv), VEC2, FLOAT),
+            JOINTS_0 = _Field(joints, VEC4, UNSIGNED_BYTE, valuesPerElement: CrystalVertex.INFLUENCES_PER_VERTEX),
+            WEIGHTS_0 = _Field(Array.ConvertAll(part.Vertices, v => v.Weights), VEC4, FLOAT)
         };
-        return new { attributes, indices = _Field(part.Indices, SCALAR, SHORT), material = part.Material };
+        return new { attributes, indices = _Field(part.Indices, SCALAR, UNSIGNED_SHORT), material = part.Material };
     }
 
     private object _Animation(CrystalClip clip)
@@ -93,8 +96,8 @@ public sealed class CrystalGlb
         {
             var translations = Array.ConvertAll(track.Positions, p => p.Position);
             var rotations = Array.ConvertAll(track.Rotations, q => q.Rotation);
-            Channel(track.Joint, POSITION, Array.ConvertAll(track.Positions, p => p.Time), _Field(translations, VECTOR, FLOAT));
-            Channel(track.Joint, ROTATION, Array.ConvertAll(track.Rotations, q => q.Time), _Field(rotations, QUAD, FLOAT));
+            Channel(track.Joint, POSITION, Array.ConvertAll(track.Positions, p => p.Time), _Field(translations, VEC3, FLOAT));
+            Channel(track.Joint, ROTATION, Array.ConvertAll(track.Rotations, q => q.Time), _Field(rotations, VEC4, FLOAT));
         });
         return new { name = clip.Name, samplers, channels };
 
@@ -106,40 +109,45 @@ public sealed class CrystalGlb
         }
     }
 
-    private int _Field<T>(T[] values, string type, int componentType, float[]? min = null, float[]? max = null, int elements = ONE)
+    private int _Field<T>(T[] values, string type, int componentType, float[]? min = null, float[]? max = null, int valuesPerElement = SINGLE_VALUE_PER_ELEMENT)
         where T : unmanaged
     {
+        var accessorIndex = _fields.Count;
         var bufferView = _View(MemoryMarshal.AsBytes(values.AsSpan()));
-        _fields.Add(new { bufferView, componentType, count = values.Length / elements, type, min, max });
-        return _fields.Count - ONE;
+        _fields.Add(new { bufferView, componentType, count = values.Length / valuesPerElement, type, min, max });
+        return accessorIndex;
     }
 
     private int _View(ReadOnlySpan<byte> bytes)
     {
-        _views.Add(new { buffer = ZERO, byteOffset = _binary.Position, byteLength = bytes.Length });
+        const int BIN_BUFFER_INDEX = 0;
+        var viewIndex = _views.Count;
+        _views.Add(new { buffer = BIN_BUFFER_INDEX, byteOffset = _binary.Position, byteLength = bytes.Length });
         _binary.Write(bytes);
         _binary.Write(new byte[_Padding(bytes.Length)]);
-        return _views.Count - ONE;
+        return viewIndex;
     }
 
-    private static int _Padding(int bytes) => (FOUR - bytes % FOUR) % FOUR;
+    private static int _Padding(int bytes) => (CHUNK_ALIGNMENT - bytes % CHUNK_ALIGNMENT) % CHUNK_ALIGNMENT;
 
     private byte[] _Pack(byte[] json)
     {
-        const int GLB = 0x46546c67, JSON = 0x4e4f534a, BIN = 0x004e4942, HEADERS = 28;
+        const int GLB_MAGIC = 0x46546c67, GLB_VERSION = 2, JSON_CHUNK = 0x4e4f534a, BIN_CHUNK = 0x004e4942;
+        const int FILE_HEADER_BYTES = 12, CHUNK_HEADER_BYTES = 8;
+        const int HEADER_BYTES = FILE_HEADER_BYTES + CHUNK_HEADER_BYTES + CHUNK_HEADER_BYTES;
         const byte SPACE = 32;
         using var result = new MemoryStream();
         using var writer = new BinaryWriter(result);
         var padding = _Padding(json.Length);
-        writer.Write(GLB);
-        writer.Write(TWO);
-        writer.Write(checked(HEADERS + json.Length + padding + (int)_binary.Length));
+        writer.Write(GLB_MAGIC);
+        writer.Write(GLB_VERSION);
+        writer.Write(checked(HEADER_BYTES + json.Length + padding + (int)_binary.Length));
         writer.Write(json.Length + padding);
-        writer.Write(JSON);
+        writer.Write(JSON_CHUNK);
         writer.Write(json);
         writer.Write(Enumerable.Repeat(SPACE, padding).ToArray());
         writer.Write((int)_binary.Length);
-        writer.Write(BIN);
+        writer.Write(BIN_CHUNK);
         _binary.WriteTo(result);
         return result.ToArray();
     }
