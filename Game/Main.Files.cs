@@ -91,6 +91,12 @@ public partial class Main
             Page.Playing => [(ARROWS, MOVE), (SPACE, JUMP), (SHIFT, DASH), (ESC, SAVE)],
             _ => [(ARROWS, FILES), (ENTER, CONTINUE), (DELETE, CONFIRM), (ESC, BACK_LABEL)]
         };
+        if (State.Page == Page.Playing)
+        {
+            _Controls(hints);
+            return;
+        }
+
         const int MARGIN = 18, SPACE_AFTER = 26, PAD = 10, Y = 673, H = 30, BASE = 696;
         float Measure(string text) => TEXT.GetStringSize(text, fontSize: SMALL).X;
         float HintWidth((string Key, string Text) hint) => Measure(hint.Key) + MARGIN + PAD + Measure(hint.Text) + SPACE_AFTER;

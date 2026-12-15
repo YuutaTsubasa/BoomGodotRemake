@@ -19,6 +19,8 @@ public sealed class Course
     public float Length => _distances[^ONE];
     private readonly float[] _distances;
     public bool FreeSide { get; }
+    internal IReadOnlyList<Vector3> Route => _path;
+    internal IReadOnlyList<CoastEdge>? Surfaces => _coast?.Surfaces;
 
     public Course(Vector3[] points, Marker[] objects, bool freeSide = false, Coast? coast = null)
     {

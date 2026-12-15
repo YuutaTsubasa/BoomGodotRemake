@@ -50,7 +50,7 @@ public partial class Main
         if (State.Page == Page.Movie)
             _Press(ACCEPT);
 
-        if (State.Page != Page.Playing)
+        if (State.Page != Page.Playing || !_minimap.Visible)
             throw new InvalidOperationException("New files should enter gameplay immediately after the intro.");
 
         _library.Tick(STEP, true);
@@ -62,7 +62,7 @@ public partial class Main
         _Press(ACCEPT);
         _Press(ACCEPT);
         _Press(ACCEPT);
-        if (State != playing)
+        if (State != playing || !_minimap.Visible)
             throw new InvalidOperationException("Did not resume at the saved position.");
 
         _Finish();
@@ -94,7 +94,7 @@ public partial class Main
         _Press(ACCEPT);
         _Press(ACCEPT);
         _Press(ACCEPT);
-        if (State.Page != Page.Map || !State.Run.Cleared)
+        if (State.Page != Page.Map || !State.Run.Cleared || _minimap.Visible)
             throw new InvalidOperationException("Cleared save was not restored.");
     }
 

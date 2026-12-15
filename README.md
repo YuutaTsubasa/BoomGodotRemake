@@ -31,6 +31,18 @@ Esc at the library exits the game. On the file screen, Y requests deletion
 of the selected save. Confirm with Enter or cancel with Esc. Each slot
 retains its last deleted snapshot as a local `.deleted` backup.
 
+## In-game display
+
+The upper left shows elapsed time and held rings. Shattered Crystal also
+counts collected shards, and Fire & Ice shows broken crates and the
+active element. Totals come from objects on the playable route.
+
+The upper-right minimap follows the blue player arrow. Gold dots are
+rings, white flags are checkpoints and the gold flag is the goal.
+Purple diamonds mark shards and orange diamonds mark crates. Collected
+items disappear from the map. The handheld games show a side view.
+Rise of Lyric uses an overhead view with the road ahead pointing up.
+
 ## First stages
 
 Shattered Crystal runs from the Coast/Beach01 spawn to the teleporter.
