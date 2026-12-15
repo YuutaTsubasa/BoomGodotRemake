@@ -5,7 +5,8 @@ This repository contains source and asset references only.
 
 ## Start the prototype
 
-Use PowerShell 7.4+, .NET 11 and Godot 4.8 .NET. On Windows, place
+Use Windows PowerShell 5.1 or PowerShell 7 with .NET 11 and Godot 4.8 .NET.
+On Windows, place
 `Godot_v4.8-stable_mono_win64.zip` at the repository root or pass the path
 to a Godot .NET executable with `-Godot`.
 
@@ -94,6 +95,7 @@ Run these commands from the repository root.
 
 ```powershell
 dotnet run --project Tests
+./Tests/StageExport.Tests.ps1
 dotnet run --project Pipeline
 ./Prepare-Stages.ps1
 ```
