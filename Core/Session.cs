@@ -8,14 +8,14 @@ public readonly record struct SaveKey(Title Game, int Slot);
 public readonly record struct Session(Title Game, Page Page, int Slot, Run Run)
 {
     public const int SLOTS = 3;
-    private const int FIRST = 0;
+    private const int FIRST_SLOT = 0;
     private static readonly int COUNT = Enum.GetValues<Title>().Length;
-    public static readonly Session INITIAL = new(Title.RiseOfLyric, Page.Library, FIRST, Run.NEW);
+    public static readonly Session INITIAL = new(Title.RiseOfLyric, Page.Library, FIRST_SLOT, Run.NEW);
     public SaveKey Key => new(Game, Slot);
 
     public Session Move(int direction) => Page switch
     {
-        Page.Library => this with { Game = (Title)_Wrap((int)Game, direction, COUNT), Slot = FIRST },
+        Page.Library => this with { Game = (Title)_Wrap((int)Game, direction, COUNT), Slot = FIRST_SLOT },
         Page.Slots => this with { Slot = _Wrap(Slot, direction, SLOTS) },
         _ => this
     };

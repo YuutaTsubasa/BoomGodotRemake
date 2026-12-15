@@ -10,7 +10,8 @@ public readonly record struct CoastEdge(Vector2 A, Vector2 B, float Up)
 
 public sealed class Coast
 {
-    private const int ZERO = 0, ONE = 1, TWO = 2, WIDTH = 8;
+    private const int SPATIAL_CELL_WIDTH = 8, NEIGHBOR_RADIUS = 1, CELL_SPAN = NEIGHBOR_RADIUS + 1 + NEIGHBOR_RADIUS;
+    private const float KINETIC_ENERGY_FACTOR = 2;
     private const float EPSILON = .002f, CLEARANCE = 2.5f;
     private readonly float _radius, _body, _snap, _terminal, _bottom;
     private readonly ILookup<int, CoastEdge> _floors, _walls;
@@ -34,10 +35,10 @@ public sealed class Coast
         Surfaces = Array.AsReadOnly(floors.Concat(sides).ToArray());
     }
 
-    private static int _Cell(float x) => (int)MathF.Floor(x / WIDTH);
+    private static int _Cell(float x) => (int)MathF.Floor(x / SPATIAL_CELL_WIDTH);
 
     private static ILookup<int, CoastEdge> _Index(IEnumerable<CoastEdge> edges) =>
-        edges.SelectMany(edge => Enumerable.Range(_Cell(edge.A.X) - ONE, _Cell(edge.B.X) - _Cell(edge.A.X) + TWO + ONE)
+        edges.SelectMany(edge => Enumerable.Range(_Cell(edge.A.X) - NEIGHBOR_RADIUS, _Cell(edge.B.X) - _Cell(edge.A.X) + CELL_SPAN)
             .Select(cell => (cell, edge))).ToLookup(pair => pair.cell, pair => pair.edge);
 
     private IEnumerable<float> _Heights(float x) =>
@@ -63,13 +64,13 @@ public sealed class Coast
             var barrier = wall.Value;
             destination = Math.Clamp(barrier.A.X - direction * _radius, Math.Min(x, destination), Math.Max(x, destination));
             next = next with { X = destination - origin };
-            if (assist && previous.Height == ZERO)
+            if (assist && previous.Height == 0)
             {
                 var top = Math.Max(barrier.A.Y, barrier.B.Y);
                 var ledge = _Heights(barrier.A.X).Where(h => h >= top - EPSILON).DefaultIfEmpty(top).Min();
                 var rise = ledge - feet + _snap;
-                velocity = Math.Max(velocity, MathF.Sqrt(TWO * gravity * rise));
-                next = next with { Jumps = ONE };
+                velocity = Math.Max(velocity, MathF.Sqrt(KINETIC_ENERGY_FACTOR * gravity * rise));
+                next = next with { Jumps = Run.FIRST_JUMP };
             }
         }
 
@@ -78,7 +79,7 @@ public sealed class Coast
 
     private CoastEdge? _Wall(float x, float destination, float feet, int direction)
     {
-        if (direction == ZERO)
+        if (direction == 0)
             return null;
 
         return _walls[_Cell(x)].Where(edge => Math.Sign(edge.B.Y - edge.A.Y) == direction &&
@@ -102,14 +103,14 @@ public sealed class Coast
     private Run _Land(Run previous, Run next, float start, float x, float feet, float velocity)
     {
         var y = feet + velocity / Course.FPS;
-        var tolerance = previous.Height == ZERO && velocity <= ZERO ? _snap : EPSILON;
+        var tolerance = previous.Height == 0 && velocity <= 0 ? _snap : EPSILON;
         var floor = _floors[_Cell(x)].Where(edge => edge.Covers(x) &&
                 _ApproachedFromAbove(edge, start, feet + tolerance))
             .Select(edge => edge.Height(x)).DefaultIfEmpty(float.NegativeInfinity).Max();
-        if (floor >= y - tolerance && (velocity <= ZERO || floor > feet + EPSILON))
-            return next with { FootY = floor, Height = ZERO, Velocity = ZERO, Jumps = ZERO };
+        if (floor >= y - tolerance && (velocity <= 0 || floor > feet + EPSILON))
+            return next with { FootY = floor, Height = Run.GROUND_HEIGHT, Velocity = Run.STATIONARY, Jumps = Run.NO_JUMPS };
 
         var height = float.IsFinite(floor) ? Math.Clamp(y - floor, EPSILON, Run.MAX_HEIGHT) : EPSILON;
-        return next with { FootY = y, Height = height, Velocity = velocity, Jumps = Math.Max(ONE, next.Jumps) };
+        return next with { FootY = y, Height = height, Velocity = velocity, Jumps = Math.Max(Run.FIRST_JUMP, next.Jumps) };
     }
 }

@@ -7,7 +7,7 @@ public readonly record struct MapPin(int Index, Item Kind, Vector2 Position);
 
 public sealed class StageMap
 {
-    private const int ZERO = 0, ONE = 1, LOOK = 2;
+    private const int SEGMENT_OFFSET = 1, LOOK = 2;
     private readonly Course _course;
     private readonly ILookup<Item, int> _indices;
     public IReadOnlyList<MapLine> Lines { get; }
@@ -31,7 +31,7 @@ public sealed class StageMap
             return surfaces.Select(e => new MapLine(new(e.A.X, -e.A.Y), new(e.B.X, -e.B.Y)));
 
         var route = _course.Route.Select(_Project);
-        return route.Zip(route.Skip(ONE), (a, b) => new MapLine(a, b));
+        return route.Zip(route.Skip(SEGMENT_OFFSET), (a, b) => new MapLine(a, b));
     }
 
     public (int Collected, int Total) Count(Item kind, Run run)
@@ -40,21 +40,21 @@ public sealed class StageMap
         return (kind == Item.Crystal ? run.Shards : indices.Count(run.Taken), indices.Count());
     }
 
-    public Vector2 Player(Run run) => _course.FreeSide
+    public Vector2 Player(Run run) => _course.AllowsLateralMovement
         ? _Lane(run.X, run.Lane)
         : _Project(_course.Feet(run));
 
     public Vector2 Direction(Run run)
     {
-        var forward = _course.FreeSide ? _Forward(run.X) : Vector2.UnitX;
+        var forward = _course.AllowsLateralMovement ? _Forward(run.X) : Vector2.UnitX;
         return run.FacingLeft ? -forward : forward;
     }
 
-    private Vector2 _Marker(Marker marker) => _course.FreeSide
+    private Vector2 _Marker(Marker marker) => _course.AllowsLateralMovement
         ? _Lane(marker.X, marker.Lane)
         : _Project(_course.Position(marker.X) + Vector3.UnitY * marker.Height);
 
-    private Vector2 _Project(Vector3 p) => new(p.X, _course.FreeSide ? p.Z : -p.Y);
+    private Vector2 _Project(Vector3 p) => new(p.X, _course.AllowsLateralMovement ? p.Z : -p.Y);
 
     private Vector2 _Lane(float x, float lane)
     {
@@ -65,6 +65,6 @@ public sealed class StageMap
     private Vector2 _Forward(float x)
     {
         var delta = _Project(_course.Position(x + LOOK) - _course.Position(x - LOOK));
-        return delta.LengthSquared() > ZERO ? Vector2.Normalize(delta) : -Vector2.UnitY;
+        return delta.LengthSquared() > 0 ? Vector2.Normalize(delta) : -Vector2.UnitY;
     }
 }

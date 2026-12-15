@@ -39,7 +39,7 @@ internal sealed partial class Minimap : Control
         {
             _course = course;
             _map = new StageMap(course);
-            _scale = course.FreeSide ? ROAD_SCALE : SIDE_SCALE;
+            _scale = course.AllowsLateralMovement ? ROAD_SCALE : SIDE_SCALE;
             _lines = _map.Lines.SelectMany(line => new[] { _World(line.A), _World(line.B) }).ToArray();
         }
 
@@ -65,10 +65,10 @@ internal sealed partial class Minimap : Control
         var focus = _Focus();
         var axis = _map.Direction(_run);
         var forward = new Vector2(axis.X, axis.Y);
-        var rotation = _course!.FreeSide ? (_run.FacingLeft ? -forward : forward).AngleTo(Vector2.Up) : ZERO;
+        var rotation = _course!.AllowsLateralMovement ? (_run.FacingLeft ? -forward : forward).AngleTo(Vector2.Up) : ZERO;
         var offset = focus - player.Rotated(rotation);
         Vector2 Project(Point p) => focus + (_World(p) - player).Rotated(rotation);
-        _Grid(_course.FreeSide ? Vector2.Zero : offset);
+        _Grid(_course.AllowsLateralMovement ? Vector2.Zero : offset);
         _Terrain(offset, rotation);
         Array.ForEach(_pins, pin => _Pin(pin.Kind, Project(pin.Position)));
         _Flag(Project(_map.Goal), GOLD);
@@ -95,7 +95,7 @@ internal sealed partial class Minimap : Control
     {
         const int PAD = 21, JUMP = 9;
         const float AHEAD = .42f, GROUND = .62f;
-        if (_course!.FreeSide)
+        if (_course!.AllowsLateralMovement)
             return new(WIDTH * HALF, HEIGHT - PAD);
 
         var x = Math.Min(WIDTH * AHEAD, PAD + (_run.X - _course.Minimum) * _scale);
@@ -107,7 +107,7 @@ internal sealed partial class Minimap : Control
     private void _Terrain(Vector2 offset, float rotation)
     {
         const int DROP = 4, STROKE = 3, ROAD = 7;
-        var width = _course!.FreeSide ? ROAD : STROKE;
+        var width = _course!.AllowsLateralMovement ? ROAD : STROKE;
         DrawSetTransform(offset, rotation);
         DrawMultiline(_lines, INK, width + DROP, true);
         DrawMultiline(_lines, ROUTE, width, true);

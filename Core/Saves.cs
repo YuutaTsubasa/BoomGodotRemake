@@ -44,10 +44,10 @@ public sealed class Saves(string directory)
 
     private static Run _Migrate(Run run, string path)
     {
-        const int TOTAL = 12, END = 1950, JUMP = 14, ZERO = 0, MAX = 200;
+        const int MAX_RINGS = 12, COURSE_END = 1950, MAX_SPEED = 14, MAX_HEIGHT = 200;
         const string BACKUP = ".v1";
-        if (run.X is < ZERO or > END || run.Rings is < ZERO or > TOTAL || run.Height is < ZERO or > MAX
-            || run.Velocity is < -JUMP or > JUMP)
+        if (run.X is < 0 or > COURSE_END || run.Rings is < 0 or > MAX_RINGS || run.Height is < 0 or > MAX_HEIGHT
+            || run.Velocity is < -MAX_SPEED or > MAX_SPEED)
             throw new InvalidDataException("Invalid legacy course.");
 
         if (!File.Exists(path + BACKUP))

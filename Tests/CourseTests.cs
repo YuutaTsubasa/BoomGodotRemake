@@ -61,7 +61,7 @@ public sealed class CourseTests
         Assert.IsTrue(course.Objects.Any(item => item.Kind == Item.Post));
         if (game == Title.RiseOfLyric)
         {
-            Assert.IsTrue(course.FreeSide);
+            Assert.IsTrue(course.AllowsLateralMovement);
             Assert.IsTrue(course.Objects.Any(item => item.Kind == Item.Chase));
             Assert.IsTrue(course.Objects.Any(item => item.Kind == Item.Encounter));
             Assert.IsGreaterThan(ZERO, course.Step(Run.NEW, new(RIGHT, false, Side: RIGHT)).Lane);

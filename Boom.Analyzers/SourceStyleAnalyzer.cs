@@ -157,7 +157,7 @@ public sealed class SourceStyleAnalyzer : DiagnosticAnalyzer
 
     private static void _CheckNumber(SyntaxNodeAnalysisContext context)
     {
-        if (LiteralContext.AllowsLiteral(context.Node))
+        if (LiteralContext.AllowsLiteral(context.Node) || LiteralContext.IsNumericIdiom(context.Node, context.SemanticModel))
             return;
 
         context.ReportDiagnostic(Diagnostic.Create(MAGIC_NUMBER, context.Node.GetLocation(), context.Node.ToString()));
