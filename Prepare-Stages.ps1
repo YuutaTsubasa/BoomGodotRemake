@@ -1,4 +1,4 @@
-#requires -Version 7.4
+#requires -Version 5.1
 [CmdletBinding()]
 param()
 
@@ -31,6 +31,7 @@ function Initialize-AssetLinks {
 
 function Convert-LocalStage {
     param($Recipe, $Rom, $Destination)
+    $export = Join-Path $PSScriptRoot 'Pipeline/Export-StageData.ps1'
     $id = $Recipe.source
     $link = "$base/assets/links/$id.asset.json"
     switch ($Recipe.action) {
@@ -41,19 +42,20 @@ function Convert-LocalStage {
             Copy-Item -LiteralPath "$cache/$id.$format" -Destination $Destination
         }
         'read-cci' {
-            dotnet $cli read-cci $Rom $id > $Destination
+            & $export -Arguments @($cli, 'read-cci', $Rom, $id) -Destination $Destination
         }
         'cook-lyric-opening' {
             $disc = [IO.Path]::ChangeExtension($Rom,'.disckey')
-            dotnet $cli $Recipe.action $link "$base/assets/cook/rol.opening-arena.json" $Rom $disc '__ROMs__/wiiu-common.key' > $Destination
+            $terrain = "$base/assets/cook/rol.opening-arena.json"
+            & $export -Arguments @($cli, $Recipe.action, $link, $terrain, $Rom, $disc, '__ROMs__/wiiu-common.key') -Destination $Destination
         }
         { $_ -in 'cook-lyric-hero','cook-lyric-level-link','cook-lyric-scene','cook-lyric-character' } {
             $disc = [IO.Path]::ChangeExtension($Rom,'.disckey')
-            dotnet $cli $Recipe.action $link $Rom $disc '__ROMs__/wiiu-common.key' > $Destination
+            & $export -Arguments @($cli, $Recipe.action, $link, $Rom, $disc, '__ROMs__/wiiu-common.key') -Destination $Destination
         }
         default { throw "Unknown action for $id." }
     }
-    if ($LASTEXITCODE -or !(Get-Item -LiteralPath $Destination).Length) { throw "Cannot build $id." }
+    if (!(Get-Item -LiteralPath $Destination).Length) { throw "Cannot build $id." }
 }
 
 New-Item -ItemType Directory -Force -Path .tools,$cache,$stage | Out-Null
