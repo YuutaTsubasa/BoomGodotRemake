@@ -5,12 +5,13 @@ namespace Boom.Tests;
 [TestClass]
 public sealed class CrystalMotionTests
 {
-    private const int ONE = 1, TWO = 2;
+    private const int SINGLE_JUMP_COUNT = 1, DOUBLE_JUMP_COUNT = 2;
+    private const float AIRBORNE_HEIGHT = 1, RISING_VELOCITY = 1, FALLING_VELOCITY = -1;
     private const string JUMP = "Jump", DOUBLE = "Jump_Double", FALL = "Jump_Fall_Loop";
     private const string IDLE = "Idle_A", RUN = "Run", SPRINT = "Sprint", LAND = "Jump_Land";
     private const string LAND_RUN = "Land_Run", LAND_SPRINT = "Land_Sprint";
     private static readonly Run GROUND = Run.NEW with { Phase = Page.Playing };
-    private static readonly Run AIR = GROUND with { Height = ONE, Velocity = ONE, Jumps = ONE };
+    private static readonly Run AIR = GROUND with { Height = AIRBORNE_HEIGHT, Velocity = RISING_VELOCITY, Jumps = SINGLE_JUMP_COUNT };
 
     [TestMethod]
     public void AirborneTransitionsUsePhysicsAndDoNotLoopTheTakeoff()
@@ -18,9 +19,9 @@ public sealed class CrystalMotionTests
         var jump = CrystalMotion.Rest.Next(AIR, true, false, true);
         Assert.AreEqual(JUMP, jump.Clip);
         Assert.IsFalse(jump.Loop);
-        var second = jump.Next(AIR with { Jumps = TWO }, false, true, true);
+        var second = jump.Next(AIR with { Jumps = DOUBLE_JUMP_COUNT }, false, true, true);
         Assert.AreEqual(DOUBLE, second.Clip);
-        var fall = second.Next(AIR with { Velocity = -ONE }, true, false, true);
+        var fall = second.Next(AIR with { Velocity = FALLING_VELOCITY }, true, false, true);
         Assert.AreEqual(FALL, fall.Clip);
         Assert.IsTrue(fall.Loop);
     }

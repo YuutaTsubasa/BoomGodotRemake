@@ -2,7 +2,8 @@ namespace Boom.Core;
 
 public readonly record struct CrystalMotion(string Clip, bool Loop)
 {
-    private const int ZERO = 0, SECOND = 2;
+    private const int DOUBLE_JUMP_COUNT = 2;
+    private const float GROUND_HEIGHT = 0, APEX_VELOCITY = 0;
     private const string IDLE = "Idle_A", RUN = "Run", DASH = "Sprint";
     private const string JUMP = "Jump", DOUBLE = "Jump_Double", FALL = "Jump_Fall_Loop";
     private const string LAND = "Jump_Land", LAND_RUN = "Land_Run", LAND_DASH = "Land_Sprint";
@@ -14,8 +15,10 @@ public readonly record struct CrystalMotion(string Clip, bool Loop)
         if (run.Phase is Page.Outro or Page.Results)
             return Rest;
 
-        if (run.Height > ZERO)
-            return run.Velocity <= ZERO ? new(FALL, true) : new(run.Jumps >= SECOND ? DOUBLE : JUMP, false);
+        if (run.Height > GROUND_HEIGHT)
+            return run.Velocity <= APEX_VELOCITY
+                ? new(FALL, true)
+                : new(run.Jumps >= DOUBLE_JUMP_COUNT ? DOUBLE : JUMP, false);
 
         return _Ground(moving, dash, playing);
     }

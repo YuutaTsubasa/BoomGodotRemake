@@ -159,8 +159,8 @@ internal sealed partial class StageView
         }
 
         _hero.Position = new(feet.X, feet.Y, feet.Z);
-        const float TURN = .24f;
-        var profile = _crystalHero ? -Mathf.Pi / TWO : Mathf.Pi / TWO + (_coast ? TURN : ZERO);
+        const float SIDE_YAW = Mathf.Pi / 2f, FALLBACK_TURN = .24f, NO_TURN = 0;
+        var profile = _crystalHero ? -SIDE_YAW : SIDE_YAW + (_coast ? FALLBACK_TURN : NO_TURN);
         _hero.Rotation = Vector3.Up * (run.FacingLeft ? profile : -profile);
         var lift = _coast ? Math.Min(run.Height / TWO, UP) : run.Height / TWO;
         var ahead = _coast && run.FacingLeft ? -LOOK : LOOK;
@@ -207,8 +207,10 @@ internal sealed partial class StageView
     {
         if (_crystalHero)
         {
-            var moving = !_stopped && Input.GetAxis(Main.LEFT, Main.RIGHT) != ZERO;
-            _crystalMotion = _crystalMotion.Next(run, moving, dash || run.Boost > ZERO, _animator?.IsPlaying() == true);
+            const float NEUTRAL_AXIS = 0;
+            const int BOOST_EXPIRED = 0;
+            var moving = !_stopped && Input.GetAxis(Main.LEFT, Main.RIGHT) != NEUTRAL_AXIS;
+            _crystalMotion = _crystalMotion.Next(run, moving, dash || run.Boost > BOOST_EXPIRED, _animator?.IsPlaying() == true);
             _Play(_crystalMotion.Clip, _crystalMotion.Loop);
             return;
         }
