@@ -20,7 +20,7 @@ to a Godot .NET executable with `-Godot`.
 The script prepares local assets before launching Godot. Smoke mode runs
 the three menu paths headlessly with disposable save slots. NoMedia skips
 conversion and shows animated landscapes in the game. All modes use dummy
-audio for now. Previews loop independently, including when off screen.
+audio for now. All three previews keep moving while you browse the library.
 
 Use Left/Right to choose a game, Enter to open its start screen and Enter
 again to select a slot. Confirm to start or resume. Click a panel or slot to open it
@@ -106,7 +106,7 @@ When the source is present it is verified on every run. The pipeline skips
 transcoding if the recipe and output both match a local digest in `private/`.
 Delete the corresponding `.digest` file to force a fresh conversion.
 
-Each 3DS reference describes a MOFLEX stream by byte offset, length and SHA-256.
+Each 3DS video reference describes a MOFLEX stream by byte offset, length and SHA-256.
 The output filename is the reference name without `.asset.json`. The converter
 seeks in seconds, scales video by an integer factor (1–4) using `lanczos` or
 `neighbor`, and writes one PNG frame or a silent OGV clip. MP3 selects the
@@ -131,6 +131,21 @@ specified edition's sector-aligned ticket and hashed content layout only.
 It checks the requested payload against the reference SHA-256 before
 conversion. See [Cemu's FST implementation](https://github.com/cemu-project/Cemu/blob/main/src/Cafe/Filesystem/FST/FST.cpp)
 for background on disc partition layout.
+
+### Handheld title scenes
+
+The library and Press Start screens share a live Godot camera per 3DS game.
+The six Shattered Crystal shots fly over Seaside, and the four Fire & Ice
+shots tour Kodiak Island. Godot renders the title and subtitle meshes on a
+separate transparent layer so they fit both a narrow panel and the full screen.
+If a local scene is missing, the menu falls back to the short preview clip.
+
+The `title-island`, `title-camera` and `title-overlay` recipes under
+`Assets/Stages/` select the local scene archives, ordered animation names and
+menu objects. `Prepare-Stages.ps1` produces two GLBs and one camera track
+file per game under `Game/Generated/Stages/`. Fire & Ice also uses its
+frontend dragon ring and glow meshes on the file screen. A Godot shader
+animates the blizzard and fire textures around them.
 
 ### Menu textures
 

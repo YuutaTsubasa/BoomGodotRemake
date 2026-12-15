@@ -1,0 +1,6 @@
+{
+  "game": "FireAndIce",
+  "action": "title-island",
+  "source": "/Levels/WorldMap/KodiakIsland/All_Combined.asan.cooked",
+  "output": "FireAndIce.Island.glb"
+}

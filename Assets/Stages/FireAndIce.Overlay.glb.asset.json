@@ -1,0 +1,12 @@
+{
+  "game": "FireAndIce",
+  "action": "title-overlay",
+  "source": "/Levels/WorldMap/Frontend/All_Combined.asan.cooked",
+  "output": "FireAndIce.Overlay.glb",
+  "selectors": [
+    "STATIC_SonicBoomLogoEN",
+    "STATIC_SonicTaglineEN",
+    "STATIC_StartDragonRing",
+    "STATIC_StartDragonGlow"
+  ]
+}

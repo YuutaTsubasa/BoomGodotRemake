@@ -128,6 +128,7 @@ public partial class Main : Control
             _widths[index] = w;
             var divider = index == TITLES.Length - STEP ? FIRST : GAP;
             var area = library ? new Rect2(x, FIRST, w - divider, HEIGHT) : new Rect2(FIRST, FIRST, WIDTH, HEIGHT);
+            _panels[index].Advance(delta);
             _panels[index].Layout(area, _stage == null && (library || title == State.Game));
             x += w;
         });

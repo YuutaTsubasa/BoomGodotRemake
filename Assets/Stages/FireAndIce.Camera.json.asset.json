@@ -1,0 +1,12 @@
+{
+  "game": "FireAndIce",
+  "action": "title-camera",
+  "source": "/Levels/WorldMap/Frontend/All_Combined.asan.cooked",
+  "output": "FireAndIce.Camera.json",
+  "selectors": [
+    "Camera_WorldMap_Kodiak_Title_01",
+    "Camera_WorldMap_Kodiak_Title_02",
+    "Camera_WorldMap_Kodiak_Title_03",
+    "Camera_WorldMap_Kodiak_Title_04"
+  ]
+}

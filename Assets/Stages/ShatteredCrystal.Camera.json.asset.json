@@ -1,0 +1,14 @@
+{
+  "game": "ShatteredCrystal",
+  "action": "title-camera",
+  "source": "/Levels/Frontend/Map/All_Combined.asan.cooked",
+  "output": "ShatteredCrystal.Camera.json",
+  "selectors": [
+    "Camera_FE_Map_Wide01",
+    "Camera_FE_Map_Sonic01",
+    "Camera_FE_Map_Wide02",
+    "Camera_FE_Map_Tails01",
+    "Camera_FE_Map_Wide03",
+    "Camera_FE_Map_Sticks01"
+  ]
+}

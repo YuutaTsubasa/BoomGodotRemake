@@ -5,8 +5,8 @@ uniform sampler2D media : source_color, filter_linear;
 uniform bool has_media;
 uniform bool has_art;
 uniform sampler2D decor : source_color, filter_linear;
-uniform sampler2D frost : source_color, filter_linear;
-uniform sampler2D heat : source_color, filter_linear;
+uniform sampler2D frost : source_color, filter_linear, repeat_enable;
+uniform sampler2D heat : source_color, filter_linear, repeat_enable;
 uniform int world;
 uniform int page;
 uniform vec2 panel_size;
@@ -100,14 +100,34 @@ vec3 shrine(vec2 uv) {
     return base + glow + vec3(.78,.87,1.)*.025/(.009+d*d);
 }
 
+float turbulence(vec2 p) {
+    vec2 u = fract(p);
+    u *= u * (3. - 2. * u);
+    float i = dot(floor(p), vec2(1., 157.));
+    return mix(mix(hash(i), hash(i+1.), u.x), mix(hash(i+157.), hash(i+158.), u.x), u.y);
+}
+
 vec3 elements(vec2 uv) {
-    vec2 p = uv - vec2(.5,.46);
-    vec3 hero = texture(decor,vec2(.502,.502)+p*.70).rgb;
-    float f = uv.x + sin(uv.y*11.+TIME)*.018 + sin(uv.y*26.-TIME)*.008;
-    vec3 ice = texture(frost,vec2(uv.x*2.,fract(uv.y*.78+.10*sin(.7*TIME)+.11))).rgb;
-    vec3 fire = texture(heat,vec2(uv.x*1.34-.54,uv.y*.87+.06+.05*sin(TIME))).rgb;
-    vec3 split = mix(pow(ice,vec3(2.5))*vec3(.69,1.,1.34),fire*1.38,step(.5,f));
-    return mix(hero,split,smoothstep(.135,.34,abs(f-.5)));
+    vec4 ring = texture(decor, uv);
+    vec2 p = (uv - .5) * vec2(1.78, 1.);
+    // Sweep both elements around the edge of the rotating ring.
+    float radius = length(p * vec2(1., .83));
+    float angle = atan(p.y, abs(p.x) + .001);
+    vec2 flow = vec2(radius, angle + .68 * TIME);
+    float curl = turbulence(flow * vec2(12., 4.)) - .5;
+    flow.x += curl * .068;
+    float streak = turbulence(flow * vec2(69., 10.));
+    vec2 flurry = flow * vec2(182., 32.) + streak * 1.4;
+    float drift = turbulence(flurry) + .48 * turbulence(flurry * 2.4);
+    vec3 snow = texture(frost, flow * vec2(2., .36)).rgb;
+    vec3 ice = snow * vec3(.84, .96, 1.) * (.14 + 1.26 * smoothstep(.38, 1.46, drift + .72 * (streak-.5)));
+    vec2 flames = vec2((flow.x-.33)*1.14 + streak * .048, flow.y * .26);
+    vec3 fire = texture(heat, flames).rgb;
+    fire = max(fire, texture(heat, flames * vec2(1.8, 1.3) + .4).rgb * vec3(.95,.57,.32));
+    vec3 field = p.x < 0. ? ice : fire * 1.48;
+    float edge = flow.x + .04 * streak;
+    vec3 center = mix(vec3(.005,.018,.042), ring.rgb * 1.1, ring.a);
+    return mix(center, field, smoothstep(.31, .57, edge));
 }
 
 void fragment() {

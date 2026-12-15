@@ -30,7 +30,7 @@ function Initialize-AssetLinks {
 }
 
 function Convert-LocalStage {
-    param($Recipe, $Rom, $Destination)
+    param($Recipe, $Rom, $Destination, $Reference)
     $export = Join-Path $PSScriptRoot 'Pipeline/Export-StageData.ps1'
     $id = $Recipe.source
     $link = "$base/assets/links/$id.asset.json"
@@ -40,6 +40,19 @@ function Convert-LocalStage {
             if ($LASTEXITCODE) { throw "Cannot import $id." }
             $format = (Get-Content -Raw -LiteralPath $link | ConvertFrom-Json).format
             Copy-Item -LiteralPath "$cache/$id.$format" -Destination $Destination
+        }
+        { $_ -in 'title-island','title-camera','title-overlay' } {
+            $archive = "$cache/$($Recipe.output).asan"
+            & $export -Arguments @($cli, 'read-cci', $Rom, $id) -Destination $archive
+            $world = $archive
+            if ($Recipe.action -ne 'title-island') {
+                $world = if ($Recipe.action -eq 'title-camera') { $Destination } else { "$archive.world" }
+                dotnet run --project Pipeline -- --title $Reference $archive $world
+                if ($LASTEXITCODE) { throw "Cannot decode $id." }
+            }
+            if ($Recipe.action -ne 'title-camera') {
+                & $export -Arguments @($cli, 'cook-handheld-scene', $archive, $world, $Recipe.game) -Destination $Destination
+            }
         }
         'read-cci' {
             & $export -Arguments @($cli, 'read-cci', $Rom, $id) -Destination $Destination
@@ -73,13 +86,16 @@ foreach ($file in Get-ChildItem Assets/Stages/*.asset.json) {
     $output = if ($name.EndsWith('.png')) { "Game/Generated/$name" } else { "$stage/$name" }
     $stamp = "$cache/$name.digest"
     $key = "$revision-$((Get-FileHash $file.FullName).Hash)-$($rom.Length)-$($rom.LastWriteTimeUtc.Ticks)"
+    if ($recipe.action -in 'title-camera','title-overlay') {
+        $key += "-$((Get-FileHash 'Pipeline/TitleArchive.cs').Hash)"
+    }
     if ((Test-Path $output) -and (Test-Path $stamp) -and
         (Get-Content -LiteralPath $stamp) -eq "$key-$((Get-FileHash $output).Hash)") { continue }
     if (!$ready) {
         Initialize-AssetLinks
         $ready = $true
     }
-    Convert-LocalStage $recipe $rom.FullName "$cache/$name.tmp"
+    Convert-LocalStage $recipe $rom.FullName "$cache/$name.tmp" $file.FullName
     Move-Item -Force -LiteralPath "$cache/$name.tmp" -Destination $output
     Set-Content -LiteralPath $stamp -Value "$key-$((Get-FileHash $output).Hash)"
     Write-Host "Built $name."

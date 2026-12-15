@@ -86,6 +86,13 @@ public partial class Main
         const float FIRE_X = 0.304f, FIRE_Y = 0.316f, FIRE_W = 0.67f, FIRE_H = 0.177f;
         var x = center - width * HALF;
         var y = middle - width * OFFSET;
+        if (panel.Logo is { } logo)
+        {
+            var height = width * HEIGHT / WIDTH;
+            DrawTextureRect(logo, new(x, middle - height * HALF, width, height), false);
+            return;
+        }
+
         if (panel.Brand == null)
         {
             _Fallback(panel.Game, center, middle, width);
