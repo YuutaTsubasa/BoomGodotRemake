@@ -30,10 +30,33 @@ Esc at the library exits the game. On the file screen, Y requests deletion
 of the selected save. Confirm with Enter or cancel with Esc. Each slot
 retains its last deleted snapshot as a local `.deleted` backup.
 
-Each title currently leads to a shared 16:9 movement test with a different
-background. Move with Left/Right and jump with Space. Progress records
-horizontal position, jump height, vertical velocity and rings. Original
-stages, characters and title-specific mechanics are still pending.
+## First stages
+
+Shattered Crystal runs from the Coast/Beach01 spawn to the teleporter.
+Fire & Ice follows Kodiak01 Zone A to the crater. These are guided 2.5D
+routes. The importer samples the main collision layer, uses checkpoint
+heights to choose a continuous path, and smooths large ledges. Floor
+transitions are assisted. Alternate planes and the Zone B challenge are
+outside this run. Scenery can obscure the character on some bends.
+
+Use Left/Right to run, Space to jump or double jump, and hold Shift to
+dash through enemies, boxes and crystals. In Fire & Ice press X to
+melt ice or freeze mist when prompted. Gamepad A jumps, X dashes and
+Y toggles elements. Spikes consume rings or send you back to the last
+post. SC crystal boxes are moved onto the main path. Enemy encounters
+use simplified contact rules. The animated hero comes from the local
+Wii U source. A blue ball substitutes if that source is absent.
+
+The stage reader falls back to a short practice course without stage data.
+For now Rise of Lyric also uses this course. -NoMedia uses isolated saves
+in `user://practice`. Existing v1 test-track files are backed up as .v1 on
+read and start on the new map. v2 saves include phase, checkpoint, motion,
+element, collected objects, timer, best time and clear status. Use --trial
+when running Godot directly to test with disposable slots.
+
+Smoke tests use the same movement reducer as live play and verify the
+clear marker after reopening each slot. Import-dependent MSTest cases
+are skipped when the corresponding local stage is missing.
 
 Each new file opens a one-destination island map. Enter starts the opening
 movie, then the mission card and gameplay. Enter also skips individual

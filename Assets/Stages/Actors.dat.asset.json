@@ -1,0 +1,6 @@
+{
+  "game": "FireAndIce",
+  "action": "read-cci",
+  "source": "/Levels/Kodiak01/ZoneA/All_Combined.asan.cooked",
+  "output": "Actors.dat"
+}

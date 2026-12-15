@@ -1,0 +1,6 @@
+{
+  "game": "RiseOfLyric",
+  "action": "cook-lyric-hero",
+  "source": "rol.model.sonic",
+  "output": "Hero.glb"
+}

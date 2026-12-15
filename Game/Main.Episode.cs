@@ -77,6 +77,7 @@ public partial class Main
         DrawRect(new(FIRST, FIRST, WIDTH, HEIGHT), new Color(INK, SHADE));
         _Label(MAP_NAME, PADDING, TITLE_Y, LARGE, WHITE, true);
         _Island(new(X, Y), new(RX, RY), (int)State.Game);
+        _Route(new(X, Y));
         var point = new Vector2(X, Y);
         DrawCircle(point, HALO + WAVE * Mathf.Sin(PULSE * _time), GOLD, false, GAP, true);
         DrawCircle(point, RADIUS, GOLD);
@@ -86,6 +87,26 @@ public partial class Main
         _Label(NAMES[(int)State.Game], TEXT_X, REGION_Y, SMALL, ACCENTS[(int)State.Game], true);
         _Label(StageName, TEXT_X, NAME_Y, LARGE, WHITE, true);
         _Label(State.Run.Cleared ? DONE : NEW, TEXT_X, STATUS_Y, MEDIUM, GOLD);
+    }
+
+    private void _Route(Vector2 center)
+    {
+        const int COUNT = 150, W = 370, H = 168, PIN = 7;
+        const float STROKE = 9;
+        var track = _library.Track;
+        var path = Enumerable.Range(FIRST, COUNT + STEP)
+            .Select(i => track.Position(i * track.Length / COUNT)).ToArray();
+        var points = path.Select(p => track.FreeSide ? new Vector2(p.X, p.Z) : new Vector2(p.X, -p.Y)).ToArray();
+        var left = points.Min(p => p.X);
+        var top = points.Min(p => p.Y);
+        var width = Math.Max(STEP, points.Max(p => p.X) - left);
+        var height = Math.Max(STEP, points.Max(p => p.Y) - top);
+        var line = points.Select(p => center + new Vector2(((p.X - left) / width - HALF) * W,
+            ((p.Y - top) / height - HALF) * H)).ToArray();
+        DrawPolyline(line, INK, STROKE, true);
+        DrawPolyline(line, WHITE, GAP, true);
+        DrawCircle(line[FIRST], PIN, INK);
+        DrawCircle(line[^STEP], PIN, GOLD);
     }
 
     private void _Island(Vector2 at, Vector2 size, int zone)
@@ -114,7 +135,7 @@ public partial class Main
     {
         const int BAND = 108, TOP_Y = 281, BASE = 367, LINE = 436;
         const float SHADE = .65f, SWEEP = 70, EASE = -3;
-        const string STATS = "{0} rings", PART = "STAGE  01";
+        const string STATS = "{0} rings      {1}      Best   {2}", PART = "STAGE  01";
         if (_film?.GetVideoTexture() is { } movie)
         {
             DrawTextureRect(movie, new(FIRST, FIRST, WIDTH, HEIGHT), false);
@@ -131,6 +152,9 @@ public partial class Main
         DrawRect(new(FIRST, HEIGHT - BAND, WIDTH, BAND), INK);
         _Centered(result ? StageName : PART, CENTER, TOP_Y, MEDIUM, GOLD);
         _Centered(heading, CENTER + offset, BASE, LARGE, WHITE, true);
-        _Centered(result ? string.Format(STATS, State.Run.Rings) : caption, CENTER - offset, LINE, MEDIUM, MIST);
+        const string TIME = @"mm\:ss\.ff";
+        string Clock(int ticks) => TimeSpan.FromSeconds((double)ticks / Course.FPS).ToString(TIME);
+        var stats = string.Format(STATS, State.Run.Rings, Clock(State.Run.Ticks), Clock(State.Run.Best));
+        _Centered(result ? stats : caption, CENTER - offset, LINE, MEDIUM, MIST);
     }
 }

@@ -1,22 +1,35 @@
 namespace Boom.Core;
 
 [method: System.Text.Json.Serialization.JsonConstructor]
-public readonly record struct Run(float X, float Height, float Velocity, int Rings, Page Phase = Page.Map, bool Cleared = false)
+public readonly record struct Run(float X, float Height, float Velocity, int Rings, Page Phase = Page.Map, bool Cleared = false,
+    int Ticks = Run.ZERO, float Checkpoint = Run.ZERO, int Guard = Run.ZERO, int Jumps = Run.ZERO, bool Fire = false,
+    string Collected = Run.EMPTY, int Shards = Run.ZERO, float Lane = Run.ZERO, int Best = Run.ZERO, bool FacingLeft = false)
 {
-    public const int TOTAL = 12, INTERVAL = 150, END = (TOTAL + 1) * INTERVAL;
-    private const float FLOOR = 0, SPEED = 5, JUMP = 14, GRAVITY = 0.6f, CEILING = 200;
-    private const int NONE = 0, NEXT = 1;
-    public static readonly Run NEW = new(FLOOR, FLOOR, FLOOR, NONE);
+    public const string EMPTY = ",";
+    public const int ZERO = 0;
+    private const int MAX_LENGTH = 20000, MAX_ITEMS = 5000, LIMIT = 100, MAX_JUMPS = 2;
+    private const int SIDE = 5, MAX_LEDGER = 50000, MAX_TIME = 2000000000;
+    public static readonly Run NEW = new(ZERO, ZERO, ZERO, ZERO);
 
-    public bool Valid => Phase is >= Page.Map and <= Page.Results && X is >= FLOOR and <= END && Height is >= FLOOR and <= CEILING
-        && Velocity is >= -JUMP and <= JUMP && Rings is >= NONE and <= TOTAL;
+    public bool Valid => Phase is >= Page.Map and <= Page.Results && X is >= ZERO and <= MAX_LENGTH
+        && Height is >= ZERO and <= LIMIT && Velocity is >= -LIMIT and <= LIMIT
+        && Rings is >= ZERO and <= MAX_ITEMS && Checkpoint is >= ZERO and <= MAX_LENGTH
+        && Ticks is >= ZERO and <= MAX_TIME && Best is >= ZERO and <= MAX_TIME
+        && Guard is >= ZERO and <= LIMIT && Jumps is >= ZERO and <= MAX_JUMPS
+        && Shards is >= ZERO and <= MAX_ITEMS && Lane is >= -SIDE and <= SIDE
+        && Collected is { Length: > ZERO and <= MAX_LEDGER };
 
-    public Run Step(float axis, bool jump)
+    public bool Taken(int index) => Collected.Contains(_Token(index), StringComparison.Ordinal);
+
+    public Run Take(int index)
     {
-        var x = Math.Clamp(X + Math.Clamp(axis, -NEXT, NEXT) * SPEED, FLOOR, END);
-        var speed = jump && Height == FLOOR ? JUMP : Velocity - GRAVITY;
-        var height = Math.Max(FLOOR, Height + speed);
-        var collected = Math.Max(Rings, Math.Min(TOTAL, (int)x / INTERVAL));
-        return this with { X = x, Height = height, Velocity = height == FLOOR ? FLOOR : speed, Rings = collected };
+        const string SEPARATOR = ",";
+        return this with { Collected = Collected + index + SEPARATOR };
+    }
+
+    private static string _Token(int index)
+    {
+        const string PATTERN = ",{0},";
+        return string.Format(PATTERN, index);
     }
 }
