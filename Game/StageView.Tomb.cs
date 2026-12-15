@@ -5,7 +5,8 @@ namespace Boom;
 
 internal sealed partial class StageView
 {
-    private const int THREE = 3;
+    private const float SCENE_PITCH = Mathf.Pi / 2f, SUN_ANGLE = Mathf.Pi / 3f, SUN_ROLL = 0;
+    private const float TANGENT_SAMPLE_DISTANCE = 2, HORIZONTAL_Y = 0, LEFT_U = 0, RIGHT_U = 1;
     private const float BACK = 7.2f, HIGH = 3.8f, LEAD = 5, AIM = 1.15f, EPSILON = .002f, HALF = .5f;
     private const float INNER = .42f, OUTER = .57f, TIP = .12f, BASE = .16f, POST_HEIGHT = 3.5f;
     private readonly TorusMesh _ring = new() { InnerRadius = INNER, OuterRadius = OUTER };
@@ -15,11 +16,11 @@ internal sealed partial class StageView
     private Node3D?[] _Tomb(Node3D scene, string folder)
     {
         const float SUN = .58f, NEAR = .15f, FAR = 420;
-        scene.Rotation = Vector3.Left * Mathf.Pi / TWO;
+        scene.Rotation = Vector3.Left * SCENE_PITCH;
         _camera.Near = NEAR;
         _camera.Far = FAR;
         var light = new DirectionalLight3D { LightEnergy = SUN };
-        light.Rotation = new(-Mathf.Pi / THREE, Mathf.Pi / THREE, ZERO);
+        light.Rotation = new(-SUN_ANGLE, SUN_ANGLE, SUN_ROLL);
         _root.AddChild(light);
         _ring.Material = _Lit(Colors.Gold);
         const string GUARDIAN = "Guardian.glb";
@@ -42,7 +43,7 @@ internal sealed partial class StageView
         Array.ForEach(nodes, node =>
         {
             var mesh = node.Mesh;
-            Array.ForEach(Enumerable.Range(ZERO, mesh.GetSurfaceCount()).ToArray(), i =>
+            Array.ForEach(Enumerable.Range(0, mesh.GetSurfaceCount()).ToArray(), i =>
             {
                 if (node.GetActiveMaterial(i) is not BaseMaterial3D original)
                     return;
@@ -72,8 +73,8 @@ internal sealed partial class StageView
 
     private Vector3 _Forward(float distance)
     {
-        var vector = _Point(distance + TWO) - _Point(distance - TWO);
-        vector.Y = ZERO;
+        var vector = _Point(distance + TANGENT_SAMPLE_DISTANCE) - _Point(distance - TANGENT_SAMPLE_DISTANCE);
+        vector.Y = HORIZONTAL_Y;
         return vector.LengthSquared() < EPSILON ? Vector3.Forward : vector.Normalized();
     }
 
@@ -130,7 +131,7 @@ internal sealed partial class StageView
         Array.ForEach(new[] { -OFFSET, OFFSET }, side =>
         {
             mesh.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip, _Lit(Colors.Aqua));
-            Array.ForEach(Enumerable.Range(ZERO, (int)_course.Length + ONE).ToArray(), index =>
+            Array.ForEach(Enumerable.Range(0, (int)_course.Length + 1).ToArray(), index =>
             {
                 var right = _Forward(index).Cross(Vector3.Up);
                 var point = _Point(index) + Vector3.Up * LIFT + right * side;
@@ -143,13 +144,13 @@ internal sealed partial class StageView
         const float WIDTH = 3.3f, DROP = .035f;
         var start = (int)_course.Objects.Single(m => m.Kind == Item.Encounter).Resume;
         mesh.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip, new ShaderMaterial { Shader = GD.Load<Shader>(SHADER) });
-        Array.ForEach(Enumerable.Range(start, (int)_course.Length - start + ONE).ToArray(), i =>
+        Array.ForEach(Enumerable.Range(start, (int)_course.Length - start + 1).ToArray(), i =>
         {
             var side = _Forward(i).Cross(Vector3.Up) * WIDTH;
             var point = _Point(i) - Vector3.Up * DROP;
-            mesh.SurfaceSetUV(new Vector2(ZERO, i));
+            mesh.SurfaceSetUV(new Vector2(LEFT_U, i));
             mesh.SurfaceAddVertex(point - side);
-            mesh.SurfaceSetUV(new Vector2(ONE, i));
+            mesh.SurfaceSetUV(new Vector2(RIGHT_U, i));
             mesh.SurfaceAddVertex(point + side);
         });
         mesh.SurfaceEnd();

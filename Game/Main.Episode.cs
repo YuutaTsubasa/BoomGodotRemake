@@ -23,7 +23,8 @@ public partial class Main
     {
         const string OPEN = "res://Generated/{0}.Intro.ogv", END = "res://Generated/{0}.Outro.ogv";
         const string CHASE = "res://Generated/{0}.Chase.ogv", FIGHT = "res://Generated/{0}.Encounter.ogv";
-        _sceneTime = FIRST;
+        const double SCENE_START = 0;
+        _sceneTime = SCENE_START;
         if (_film != null)
         {
             _film.Finished -= _MovieEnded;
@@ -71,20 +72,21 @@ public partial class Main
 
     private void _Map()
     {
-        const int RX = 269, RY = 181, X = 364, Y = 350, W = 546, H = 302, TITLE_Y = 88, PANEL_X = 682, PANEL_Y = 198;
+        const int ISLAND_RX = 269, ISLAND_RY = 181, ISLAND_X = 364, ISLAND_Y = 350, TITLE_Y = 88;
+        const int PANEL_WIDTH = 546, PANEL_HEIGHT = 302, PANEL_X = 682, PANEL_Y = 198, STAGE_NUMBER = 1;
         const int TEXT_X = 722, REGION_Y = 266, NAME_Y = 337, STATUS_Y = 420, RADIUS = 28;
         const float SHADE = .79f, WAVE = 5, HALO = 46, PULSE = 4;
         const string NEW = "01    /    Ready", DONE = "01    /    Complete";
-        DrawRect(new(FIRST, FIRST, WIDTH, HEIGHT), new Color(INK, SHADE));
+        DrawRect(SCREEN, new Color(INK, SHADE));
         _Label(MAP_NAME, PADDING, TITLE_Y, LARGE, WHITE, true);
-        _Island(new(X, Y), new(RX, RY), (int)State.Game);
-        _Route(new(X, Y));
-        var point = new Vector2(X, Y);
+        _Island(new(ISLAND_X, ISLAND_Y), new(ISLAND_RX, ISLAND_RY), (int)State.Game);
+        _Route(new(ISLAND_X, ISLAND_Y));
+        var point = new Vector2(ISLAND_X, ISLAND_Y);
         DrawCircle(point, HALO + WAVE * Mathf.Sin(PULSE * _time), GOLD, false, GAP, true);
         DrawCircle(point, RADIUS, GOLD);
-        _Centered(STEP.ToString(), X, Y + SMALL * HALF, MEDIUM, INK, true);
-        DrawRect(new(PANEL_X, PANEL_Y, W, H), BAR);
-        DrawRect(new(PANEL_X, PANEL_Y, GAP, H), GOLD);
+        _Centered(STAGE_NUMBER.ToString(), ISLAND_X, ISLAND_Y + SMALL * HALF, MEDIUM, INK, true);
+        DrawRect(new(PANEL_X, PANEL_Y, PANEL_WIDTH, PANEL_HEIGHT), BAR);
+        DrawRect(new(PANEL_X, PANEL_Y, GAP, PANEL_HEIGHT), GOLD);
         _Label(NAMES[(int)State.Game], TEXT_X, REGION_Y, SMALL, ACCENTS[(int)State.Game], true);
         _Label(StageName, TEXT_X, NAME_Y, LARGE, WHITE, true);
         _Label(State.Run.Cleared ? DONE : NEW, TEXT_X, STATUS_Y, MEDIUM, GOLD);
@@ -92,40 +94,40 @@ public partial class Main
 
     private void _Route(Vector2 center)
     {
-        const int COUNT = 150, W = 370, H = 168, PIN = 7;
-        const float STROKE = 9;
+        const int COUNT = 150, ROUTE_WIDTH = 370, ROUTE_HEIGHT = 168, PIN = 7;
+        const float MIN_SPAN = 1, STROKE = 9;
         var track = _library.Track;
-        var path = Enumerable.Range(FIRST, COUNT + STEP)
+        var path = Enumerable.Range(0, COUNT + 1)
             .Select(i => track.Position(i * track.Length / COUNT)).ToArray();
         var points = path.Select(p => track.AllowsLateralMovement ? new Vector2(p.X, p.Z) : new Vector2(p.X, -p.Y)).ToArray();
         var left = points.Min(p => p.X);
         var top = points.Min(p => p.Y);
-        var width = Math.Max(STEP, points.Max(p => p.X) - left);
-        var height = Math.Max(STEP, points.Max(p => p.Y) - top);
-        var line = points.Select(p => center + new Vector2(((p.X - left) / width - HALF) * W,
-            ((p.Y - top) / height - HALF) * H)).ToArray();
+        var width = Math.Max(MIN_SPAN, points.Max(p => p.X) - left);
+        var height = Math.Max(MIN_SPAN, points.Max(p => p.Y) - top);
+        var line = points.Select(p => center + new Vector2(((p.X - left) / width - HALF) * ROUTE_WIDTH,
+            ((p.Y - top) / height - HALF) * ROUTE_HEIGHT)).ToArray();
         DrawPolyline(line, INK, STROKE, true);
         DrawPolyline(line, WHITE, GAP, true);
-        DrawCircle(line[FIRST], PIN, INK);
-        DrawCircle(line[^STEP], PIN, GOLD);
+        DrawCircle(line[0], PIN, INK);
+        DrawCircle(line[^1], PIN, GOLD);
     }
 
     private void _Island(Vector2 at, Vector2 size, int zone)
     {
         const int COUNT = 120, BAYS = 5, ROCKS = 13, EDGES = 3;
-        const float AMOUNT = .09f, BUMP = .045f, INSET = .92f, INNER = .74f, FADE = .45f;
+        const float OUTER_SCALE = 1, AMOUNT = .09f, BUMP = .045f, INSET = .92f, INNER = .74f, FADE = .45f;
         Vector2 Vertex(int index)
         {
             var a = Mathf.Tau * index / COUNT;
-            var r = STEP + AMOUNT * Mathf.Sin(a * BAYS + zone) + BUMP * Mathf.Cos(a * ROCKS);
+            var r = OUTER_SCALE + AMOUNT * Mathf.Sin(a * BAYS + zone) + BUMP * Mathf.Cos(a * ROCKS);
             return Vector2.FromAngle(a) * size * r;
         }
 
-        var points = Enumerable.Range(FIRST, COUNT).Select(Vertex).ToArray();
+        var points = Enumerable.Range(0, COUNT).Select(Vertex).ToArray();
         var accent = ACCENTS[zone];
-        var scales = new[] { STEP, INSET, INNER };
+        var scales = new[] { OUTER_SCALE, INSET, INNER };
         var colors = new[] { MIST, accent.Darkened(FADE), accent };
-        Array.ForEach(Enumerable.Range(FIRST, EDGES).ToArray(), i =>
+        Array.ForEach(Enumerable.Range(0, EDGES).ToArray(), i =>
         {
             var scale = scales[i];
             DrawColoredPolygon(points.Select(p => at + p * scale).ToArray(), colors[i]);
@@ -139,7 +141,7 @@ public partial class Main
         const string STATS = "{0} rings      {1}      Best   {2}", PART = "STAGE  01";
         if (_film?.GetVideoTexture() is { } movie)
         {
-            DrawTextureRect(movie, new(FIRST, FIRST, WIDTH, HEIGHT), false);
+            DrawTextureRect(movie, SCREEN, false);
             return;
         }
 
@@ -150,9 +152,9 @@ public partial class Main
         var heading = result ? CLEAR : StageName;
         var caption = ENDINGS[(int)State.Game];
         var offset = SWEEP * Mathf.Exp(EASE * (float)_sceneTime);
-        DrawRect(new(FIRST, FIRST, WIDTH, HEIGHT), new Color(INK, SHADE));
-        DrawRect(new(FIRST, FIRST, WIDTH, BAND), INK);
-        DrawRect(new(FIRST, HEIGHT - BAND, WIDTH, BAND), INK);
+        DrawRect(SCREEN, new Color(INK, SHADE));
+        DrawRect(new(SCREEN_LEFT, SCREEN_TOP, WIDTH, BAND), INK);
+        DrawRect(new(SCREEN_LEFT, HEIGHT - BAND, WIDTH, BAND), INK);
         _Centered(result ? StageName : PART, CENTER, TOP_Y, MEDIUM, GOLD);
         _Centered(heading, CENTER + offset, BASE, LARGE, WHITE, true);
         const string TIME = @"mm\:ss\.ff";

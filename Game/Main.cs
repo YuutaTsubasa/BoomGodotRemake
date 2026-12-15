@@ -6,13 +6,15 @@ namespace Boom;
 public partial class Main : Control
 {
     private const string STAGES_PATH = "res://Generated/Stages", NO_MEDIA = "--no-media";
-    private const int FIRST = 0, STEP = 1;
+    private const int PRIMARY_CONTROLLER = 0, NEXT_OPTION = 1, PREVIOUS_OPTION = -1;
+    private const float SCREEN_LEFT = 0, SCREEN_TOP = 0, FULL_WIDTH_RATIO = 1, KEY_UNDERLINE = 1;
+    private static readonly Rect2 SCREEN = new(Vector2.Zero, new Vector2(WIDTH, HEIGHT));
     private const float WIDTH = 1280, HEIGHT = 720, HALF = 0.5f, TOP = 88, BOTTOM = 656;
-    private const float ACTIVE = 0.42f, REST = (STEP - ACTIVE) * HALF, SPEED = 8, GAP = 4;
+    private const float ACTIVE = 0.42f, REST = (FULL_WIDTH_RATIO - ACTIVE) * HALF, SPEED = 8, GAP = 4;
     private const string SAVES = "user://slots", ERROR = "Save unavailable. Check the file and try again.";
     internal const string LEFT = "ui_left", RIGHT = "ui_right", ACCEPT = "ui_accept", BACK = "ui_cancel";
     private static readonly Title[] TITLES = Enum.GetValues<Title>();
-    private static readonly int[] SLOTS = Enumerable.Range(FIRST, Session.SLOTS).ToArray();
+    private static readonly int[] SLOTS = Enumerable.Range(0, Session.SLOTS).ToArray();
     private readonly Panorama[] _panels = new Panorama[TITLES.Length];
     private readonly float[] _widths = Enumerable.Repeat(WIDTH / TITLES.Length, TITLES.Length).ToArray();
     private readonly string[] _previews = new string[Session.SLOTS];
@@ -25,7 +27,7 @@ public partial class Main : Control
     private StageView? _stage;
     private static string StageDirectory => ProjectSettings.GlobalizePath(STAGES_PATH);
     private static bool Media => !OS.GetCmdlineUserArgs().Contains(NO_MEDIA);
-    private static bool Dash => Input.IsKeyPressed(Key.Shift) || Input.IsJoyButtonPressed(FIRST, JoyButton.X);
+    private static bool Dash => Input.IsKeyPressed(Key.Shift) || Input.IsJoyButtonPressed(PRIMARY_CONTROLLER, JoyButton.X);
     private float _time;
     private Session State => _library.Current;
 
@@ -38,7 +40,8 @@ public partial class Main : Control
         Array.ForEach(TITLES, _CreatePanel);
         AddChild(_minimap);
         _Changed(State);
-        _Layout(FIRST);
+        const float INITIAL_DELTA = 0;
+        _Layout(INITIAL_DELTA);
         _Smoke();
     }
 
@@ -119,17 +122,18 @@ public partial class Main : Control
     private void _Layout(float delta)
     {
         const float OPENING = 0.6f;
-        var x = (float)FIRST;
+        const float HOLD = 0, FULL_BLEND = 1, NO_DIVIDER = 0;
+        var x = SCREEN_LEFT;
         var library = State.Page == Page.Library;
-        var blend = _time < OPENING ? FIRST : STEP - Mathf.Exp(-SPEED * delta);
+        var blend = _time < OPENING ? HOLD : FULL_BLEND - Mathf.Exp(-SPEED * delta);
         Array.ForEach(TITLES, title =>
         {
             var index = (int)title;
             var target = WIDTH * (title == State.Game ? ACTIVE : REST);
             var w = Mathf.Lerp(_widths[index], target, blend);
             _widths[index] = w;
-            var divider = index == TITLES.Length - STEP ? FIRST : GAP;
-            var area = library ? new Rect2(x, FIRST, w - divider, HEIGHT) : new Rect2(FIRST, FIRST, WIDTH, HEIGHT);
+            var divider = index == TITLES.Length - 1 ? NO_DIVIDER : GAP;
+            var area = library ? new Rect2(x, SCREEN_TOP, w - divider, HEIGHT) : SCREEN;
             _panels[index].Advance(delta);
             _panels[index].Layout(area, _stage == null && (library || title == State.Game));
             x += w;
@@ -200,9 +204,9 @@ public partial class Main : Control
         }
 
         if (input.IsActionPressed(LEFT))
-            _library.Move(-STEP);
+            _library.Move(PREVIOUS_OPTION);
         else if (input.IsActionPressed(RIGHT))
-            _library.Move(STEP);
+            _library.Move(NEXT_OPTION);
     }
 
     private void _Accept()
@@ -237,13 +241,13 @@ public partial class Main : Control
         var index = carousel
             ? Array.FindIndex(_panels, panel => panel.Surface.GetRect().HasPoint(click.Position))
             : Array.FindIndex(SLOTS, slot => _SlotRect(slot).HasPoint(click.Position));
-        if (index < FIRST)
+        if (index < 0)
             return;
 
         var current = carousel ? (int)State.Game : State.Slot;
         var count = carousel ? TITLES.Length : SLOTS.Length;
         if (index != current)
-            _library.Move((index + count - current) % count == STEP ? STEP : -STEP);
+            _library.Move((index + count - current) % count == NEXT_OPTION ? NEXT_OPTION : PREVIOUS_OPTION);
 
         _Accept();
     }

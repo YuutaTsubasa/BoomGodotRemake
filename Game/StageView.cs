@@ -6,7 +6,8 @@ namespace Boom;
 internal sealed partial class StageView
 {
     private const string HERO = "Hero.glb", ANY = "*", ANIMATOR = "AnimationPlayer";
-    private const int ZERO = 0, ONE = 1, FLASH = 5, TWO = 2;
+    private const int INVINCIBILITY_FLASH_INTERVAL = 5, FLASH_PHASES = 2;
+    private const float BALL_CENTER_HEIGHT = .5f, CAMERA_X_OFFSET = 0, FRUSTUM_DIAMETER_FACTOR = 2;
     private const float SCALE = 1.8f, FOV = 42, LOOK = 4.5f, UP = 2.6f, Z = 20, FOLLOW = .18f;
     private readonly Node3D _root = new();
     private readonly Camera3D _camera = new() { Fov = FOV };
@@ -14,8 +15,8 @@ internal sealed partial class StageView
     private readonly AnimationPlayer? _animator;
     private readonly Node3D?[] _items;
     private readonly Course _course;
-    private readonly bool _coast;
-    private readonly bool _crystalHero;
+    private readonly bool _isShatteredCrystal;
+    private readonly bool _usesCrystalRig;
     private CrystalMotion _crystalMotion = CrystalMotion.Rest;
     private Vector3 _center;
     private float _look = LOOK;
@@ -28,15 +29,15 @@ internal sealed partial class StageView
     public StageView(Node parent, Course course, Title title, string folder)
     {
         _course = course;
-        _coast = title == Title.ShatteredCrystal;
+        _isShatteredCrystal = title == Title.ShatteredCrystal;
         var scene = StageModel.Load(Path.Combine(folder, title + StageReader.EXTENSION), course.AllowsLateralMovement);
-        if (_coast)
+        if (_isShatteredCrystal)
             _ClearLane(scene);
 
         const string CRYSTAL = "ShatteredCrystal.Hero.glb";
         var native = Path.Combine(folder, CRYSTAL);
-        _crystalHero = _coast && File.Exists(native);
-        _hero = _crystalHero ? StageModel.Load(native) : _Fallback(folder);
+        _usesCrystalRig = _isShatteredCrystal && File.Exists(native);
+        _hero = _usesCrystalRig ? StageModel.Load(native) : _Fallback(folder);
         _animator = _hero.FindChildren(ANY, ANIMATOR, true, false).OfType<AnimationPlayer>().FirstOrDefault();
         _items = course.AllowsLateralMovement ? _Tomb(scene, folder) : _Actors(scene);
         _camera.Environment = new Godot.Environment
@@ -81,7 +82,7 @@ internal sealed partial class StageView
         var meshes = hero.FindChildren(ANY, MESH, true, false).OfType<MeshInstance3D>();
         Array.ForEach(meshes.ToArray(), mesh =>
         {
-            var surfaces = Enumerable.Range(ZERO, mesh.Mesh.GetSurfaceCount());
+            var surfaces = Enumerable.Range(0, mesh.Mesh.GetSurfaceCount());
             Array.ForEach(surfaces.Where(i => mesh.GetActiveMaterial(i)?.ResourceName is LEFT or RIGHT).ToArray(),
                 i => mesh.SetSurfaceOverrideMaterial(i, mesh.GetActiveMaterial(i).ResourceName == LEFT ? left : right));
         });
@@ -95,7 +96,7 @@ internal sealed partial class StageView
         Array.ForEach(scene.GetChildren().OfType<MeshInstance3D>().ToArray(), node =>
         {
             var name = node.Name.ToString();
-            if (node.Position.Z is < ZERO or > FRONT ||
+            if (node.Position.Z is < 0 or > FRONT ||
                 !(name.StartsWith(POTS, StringComparison.Ordinal) || name.StartsWith(TREES, StringComparison.Ordinal) ||
                     name.StartsWith(PLANTS, StringComparison.Ordinal)))
                 return;
@@ -110,7 +111,7 @@ internal sealed partial class StageView
         var root = new Node3D();
         var ball = new MeshInstance3D
         {
-            Mesh = new SphereMesh(), Position = Vector3.Up / TWO,
+            Mesh = new SphereMesh(), Position = Vector3.Up * BALL_CENTER_HEIGHT,
             MaterialOverride = new StandardMaterial3D { AlbedoColor = Colors.DodgerBlue }
         };
         root.AddChild(ball);
@@ -143,7 +144,7 @@ internal sealed partial class StageView
         else
             _Side(run);
 
-        _hero.Visible = run.Guard / FLASH % TWO == ZERO;
+        _hero.Visible = run.Guard / INVINCIBILITY_FLASH_INTERVAL % FLASH_PHASES == 0;
         _first = false;
         _Animate(run, dash);
         _Collect(run);
@@ -152,7 +153,7 @@ internal sealed partial class StageView
     private void _Side(Run run)
     {
         var feet = _course.Feet(run);
-        if (_coast && run.Ticks != _tick)
+        if (_isShatteredCrystal && run.Ticks != _tick)
         {
             _stopped = _hero.Position.X == feet.X;
             _tick = run.Ticks;
@@ -160,28 +161,28 @@ internal sealed partial class StageView
 
         _hero.Position = new(feet.X, feet.Y, feet.Z);
         const float SIDE_YAW = Mathf.Pi / 2f, FALLBACK_TURN = .24f, NO_TURN = 0;
-        var profile = _crystalHero ? -SIDE_YAW : SIDE_YAW + (_coast ? FALLBACK_TURN : NO_TURN);
+        var profile = _usesCrystalRig ? -SIDE_YAW : SIDE_YAW + (_isShatteredCrystal ? FALLBACK_TURN : NO_TURN);
         _hero.Rotation = Vector3.Up * (run.FacingLeft ? profile : -profile);
-        var lift = _coast ? Math.Min(run.Height / TWO, UP) : run.Height / TWO;
-        var ahead = _coast && run.FacingLeft ? -LOOK : LOOK;
+        var lift = _isShatteredCrystal ? Math.Min(run.Height * HALF, UP) : run.Height * HALF;
+        var ahead = _isShatteredCrystal && run.FacingLeft ? -LOOK : LOOK;
         _look = _first ? ahead : Mathf.Lerp(_look, ahead, FOLLOW);
         var target = _hero.Position + new Vector3(_look, UP - lift, Z);
-        const float CLOSE = 14, LIMIT = 2, MAX_LAG = 2;
-        _camera.Near = CLOSE;
+        const float NEAR_PLANE = 14, MAX_VERTICAL_LAG = 2, MAX_HORIZONTAL_LAG = 2;
+        _camera.Near = NEAR_PLANE;
         var center = _first ? target : _center.Lerp(target, FOLLOW);
-        center.X = Mathf.Clamp(center.X, target.X - MAX_LAG, target.X + MAX_LAG);
-        center.Y = Mathf.Clamp(center.Y, target.Y - LIMIT, target.Y + LIMIT);
+        center.X = Mathf.Clamp(center.X, target.X - MAX_HORIZONTAL_LAG, target.X + MAX_HORIZONTAL_LAG);
+        center.Y = Mathf.Clamp(center.Y, target.Y - MAX_VERTICAL_LAG, target.Y + MAX_VERTICAL_LAG);
         _center = center;
-        if (!_coast)
+        if (!_isShatteredCrystal)
         {
             _camera.Position = center;
             return;
         }
 
-        _camera.Position = _hero.Position + new Vector3(ZERO, UP / TWO, Z);
-        var offset = (_center - _camera.Position) * (CLOSE / Z);
-        var size = TWO * CLOSE * Mathf.Tan(Mathf.DegToRad(FOV) / TWO);
-        _camera.SetFrustum(size, new(offset.X, offset.Y), CLOSE, _camera.Far);
+        _camera.Position = _hero.Position + new Vector3(CAMERA_X_OFFSET, UP * HALF, Z);
+        var offset = (_center - _camera.Position) * (NEAR_PLANE / Z);
+        var size = FRUSTUM_DIAMETER_FACTOR * NEAR_PLANE * Mathf.Tan(Mathf.DegToRad(FOV) * HALF);
+        _camera.SetFrustum(size, new(offset.X, offset.Y), NEAR_PLANE, _camera.Far);
     }
 
     private void _Collect(Run run)
@@ -190,7 +191,7 @@ internal sealed partial class StageView
             return;
 
         _collected = run.Collected;
-        Array.ForEach(Enumerable.Range(ZERO, _items.Length).ToArray(), index =>
+        Array.ForEach(Enumerable.Range(0, _items.Length).ToArray(), index =>
         {
             if (_items[index] is { } node)
                 node.Visible = !run.Taken(index);
@@ -205,7 +206,7 @@ internal sealed partial class StageView
 
     private void _Animate(Run run, bool dash)
     {
-        if (_crystalHero)
+        if (_usesCrystalRig)
         {
             const float NEUTRAL_AXIS = 0;
             const int BOOST_EXPIRED = 0;
@@ -219,7 +220,7 @@ internal sealed partial class StageView
         var clip = run switch
         {
             { Phase: Page.Outro or Page.Results } => StageModel.CLEAR,
-            { Height: > ZERO } => StageModel.AIR,
+            { Height: > 0 } => StageModel.AIR,
             _ when _stopped => StageModel.IDLE,
             _ when _course.AllowsLateralMovement && (Input.IsActionPressed(UP_KEY) || Input.IsActionPressed(DOWN_KEY)) => dash ? StageModel.DASH : StageModel.RUN,
             _ when !Input.IsActionPressed(Main.LEFT) && !Input.IsActionPressed(Main.RIGHT) => StageModel.IDLE,

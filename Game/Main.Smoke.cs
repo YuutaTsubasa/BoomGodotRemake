@@ -5,6 +5,8 @@ namespace Boom;
 
 public partial class Main
 {
+    private const int TEST_SLOT = 1;
+    private const float FORWARD_INPUT = 1;
     private const string SMOKE = "--smoke", TEMP = "user://smoke/", TRIAL = "--trial";
     private static string _SaveDirectory() => OS.GetCmdlineUserArgs().Any(arg => arg is SMOKE or TRIAL)
         ? TEMP + Guid.NewGuid()
@@ -53,9 +55,9 @@ public partial class Main
         if (State.Page != Page.Playing || !_minimap.Visible)
             throw new InvalidOperationException("New files should enter gameplay immediately after the intro.");
 
-        _library.Tick(STEP, true);
+        _library.Tick(FORWARD_INPUT, true);
         var playing = State;
-        if (playing.Page != Page.Playing || playing.Slot != STEP || playing.Run.Height <= FIRST)
+        if (playing.Page != Page.Playing || playing.Slot != TEST_SLOT || playing.Run.Height <= 0)
             throw new InvalidOperationException("Save selection failed.");
 
         _Press(BACK);
@@ -73,7 +75,7 @@ public partial class Main
     private void _Finish()
     {
         const int INTERVAL = 54, LIMIT = 30000;
-        Array.ForEach(Enumerable.Range(FIRST, LIMIT).ToArray(), tick =>
+        Array.ForEach(Enumerable.Range(0, LIMIT).ToArray(), tick =>
         {
             if (State.Page is Page.Chase or Page.Encounter)
                 _Press(ACCEPT);
@@ -81,7 +83,7 @@ public partial class Main
             if (State.Page != Page.Playing)
                 return;
 
-            _library.Tick(new Controls(STEP, tick % INTERVAL == FIRST, true, _library.Track.Blocked(State.Run)));
+            _library.Tick(new Controls(FORWARD_INPUT, tick % INTERVAL == 0, true, _library.Track.Blocked(State.Run)));
         });
         if (State.Page != Page.Outro || !State.Run.Cleared)
             throw new InvalidOperationException("Could not clear the route.");

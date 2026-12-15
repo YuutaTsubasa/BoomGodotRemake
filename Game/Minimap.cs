@@ -6,7 +6,9 @@ namespace Boom;
 
 internal sealed partial class Minimap : Control
 {
-    private const int ZERO = 0, ONE = 1, TWO = 2, WIDTH = 244, HEIGHT = 118, RIGHT = 1254, TOP = 24;
+    private const int GRID_ORIGIN = 0, FRAME_INSET = 1, MARKER_STROKE = 2, POINTER_NOTCH = 2;
+    private const float NO_ROTATION = 0, FILLED_CIRCLE_WIDTH = -1;
+    private const int WIDTH = 244, HEIGHT = 118, RIGHT = 1254, TOP = 24;
     private const float HALF = .5f, SIDE_SCALE = 2.25f, ROAD_SCALE = 1.05f;
     private static readonly Color INK = new("07182c"), ROUTE = new("91efff"), GOLD = new("ffda54");
     private static readonly Color FRAME = new("d3f7ffb3"), GLASS = new("071c36ba");
@@ -65,7 +67,7 @@ internal sealed partial class Minimap : Control
         var focus = _Focus();
         var axis = _map.Direction(_run);
         var forward = new Vector2(axis.X, axis.Y);
-        var rotation = _course!.AllowsLateralMovement ? (_run.FacingLeft ? -forward : forward).AngleTo(Vector2.Up) : ZERO;
+        var rotation = _course!.AllowsLateralMovement ? (_run.FacingLeft ? -forward : forward).AngleTo(Vector2.Up) : NO_ROTATION;
         var offset = focus - player.Rotated(rotation);
         Vector2 Project(Point p) => focus + (_World(p) - player).Rotated(rotation);
         _Grid(_course.AllowsLateralMovement ? Vector2.Zero : offset);
@@ -73,21 +75,21 @@ internal sealed partial class Minimap : Control
         Array.ForEach(_pins, pin => _Pin(pin.Kind, Project(pin.Position)));
         _Flag(Project(_map.Goal), GOLD);
         _Cursor(focus, forward.Rotated(rotation));
-        DrawRect(rect.Grow(-ONE), FRAME, false, BORDER);
+        DrawRect(rect.Grow(-FRAME_INSET), FRAME, false, BORDER);
     }
 
     private void _Grid(Vector2 offset)
     {
         const int GRID = 30;
-        Array.ForEach(Enumerable.Range(ZERO, WIDTH / GRID + ONE).ToArray(), i =>
+        Array.ForEach(Enumerable.Range(0, WIDTH / GRID + 1).ToArray(), i =>
         {
             var x = i * GRID + Mathf.PosMod(offset.X, GRID);
-            DrawLine(new(x, ZERO), new(x, HEIGHT), GRID_LINE);
+            DrawLine(new(x, GRID_ORIGIN), new(x, HEIGHT), GRID_LINE);
         });
-        Array.ForEach(Enumerable.Range(ZERO, HEIGHT / GRID + ONE).ToArray(), i =>
+        Array.ForEach(Enumerable.Range(0, HEIGHT / GRID + 1).ToArray(), i =>
         {
             var y = i * GRID + Mathf.PosMod(offset.Y, GRID);
-            DrawLine(new(ZERO, y), new(WIDTH, y), GRID_LINE);
+            DrawLine(new(GRID_ORIGIN, y), new(WIDTH, y), GRID_LINE);
         });
     }
 
@@ -111,12 +113,12 @@ internal sealed partial class Minimap : Control
         DrawSetTransform(offset, rotation);
         DrawMultiline(_lines, INK, width + DROP, true);
         DrawMultiline(_lines, ROUTE, width, true);
-        DrawSetTransform(Vector2.Zero, ZERO);
+        DrawSetTransform(Vector2.Zero, NO_ROTATION);
     }
 
     private void _Pin(Item kind, Vector2 p)
     {
-        const int MARGIN = 4, RADIUS = 3, TIP = 5;
+        const int MARGIN = 4, OUTLINE_WIDTH = 1, RADIUS = 3, TIP = 5;
         if (p.X < MARGIN || p.X > WIDTH - MARGIN || p.Y < MARGIN || p.Y > HEIGHT - MARGIN)
             return;
 
@@ -135,15 +137,15 @@ internal sealed partial class Minimap : Control
             return;
         }
 
-        DrawCircle(p, RADIUS + ONE, INK, true, -ONE, true);
-        DrawCircle(p, RADIUS, GOLD, true, -ONE, true);
+        DrawCircle(p, RADIUS + OUTLINE_WIDTH, INK, true, FILLED_CIRCLE_WIDTH, true);
+        DrawCircle(p, RADIUS, GOLD, true, FILLED_CIRCLE_WIDTH, true);
     }
 
     private void _Flag(Vector2 p, Color color)
     {
         const int STEM = 17, LENGTH = 11, DROP = 8;
         var top = p + Vector2.Up * STEM;
-        DrawLine(p, top, color, TWO, true);
+        DrawLine(p, top, color, MARKER_STROKE, true);
         DrawColoredPolygon([top, top + new Vector2(LENGTH, DROP * HALF), top + Vector2.Down * DROP], color);
     }
 
@@ -153,8 +155,8 @@ internal sealed partial class Minimap : Control
         var side = forward.Orthogonal() * WING;
         var tip = at + forward * TIP;
         var tail = at - forward * BACK;
-        DrawCircle(at, GLOW, new Color(INK, SHADE), true, -ONE, true);
-        DrawPolyline([tip, tail + side, at - forward * TWO, tail - side, tip], Colors.White, TWO, true);
-        DrawColoredPolygon([tip, tail + side, at - forward * TWO, tail - side], POINTER);
+        DrawCircle(at, GLOW, new Color(INK, SHADE), true, FILLED_CIRCLE_WIDTH, true);
+        DrawPolyline([tip, tail + side, at - forward * POINTER_NOTCH, tail - side, tip], Colors.White, MARKER_STROKE, true);
+        DrawColoredPolygon([tip, tail + side, at - forward * POINTER_NOTCH, tail - side], POINTER);
     }
 }
