@@ -74,10 +74,14 @@ dash through enemies, boxes and crystals. In Fire & Ice press X to
 melt ice or freeze mist when prompted. Gamepad A jumps, X dashes and
 Y toggles elements. Spikes consume rings or send you back to the last
 post. SC crystal boxes are moved onto the main path. Enemy encounters
-use simplified contact rules. The animated hero comes from the local
-Wii U source. A Godot shader draws the missing irises and pupils on the
-two eye surfaces. SC turns the character slightly toward the camera in
-side view. A blue ball substitutes if the Wii U source is absent.
+use simplified contact rules.
+
+SC uses its own character model, skin, eye texture and animation clips.
+Movement selects idle, run, sprint, jump, double jump, fall and three
+landing variants. Landing plays once and can be interrupted by player input.
+Physics and save data remain independent of the displayed pose. Other games
+and installations missing the SC character GLB use the existing Wii U model
+with its eye shader, or a blue ball if that model is absent as well.
 
 Rise of Lyric uses a third-person chase camera. Hold Up to advance,
 Down to reverse and Left/Right to steer. Shift dashes through guards.

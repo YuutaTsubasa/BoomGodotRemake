@@ -15,6 +15,8 @@ internal sealed partial class StageView
     private readonly Node3D?[] _items;
     private readonly Course _course;
     private readonly bool _coast;
+    private readonly bool _crystalHero;
+    private CrystalMotion _crystalMotion = CrystalMotion.Rest;
     private Vector3 _center;
     private float _look = LOOK;
     private int _tick;
@@ -31,9 +33,10 @@ internal sealed partial class StageView
         if (_coast)
             _ClearLane(scene);
 
-        var path = Path.Combine(folder, HERO);
-        _hero = File.Exists(path) ? _LoadHero(path) : _Ball();
-        _hero.Scale = Vector3.One * SCALE;
+        const string CRYSTAL = "ShatteredCrystal.Hero.glb";
+        var native = Path.Combine(folder, CRYSTAL);
+        _crystalHero = _coast && File.Exists(native);
+        _hero = _crystalHero ? StageModel.Load(native) : _Fallback(folder);
         _animator = _hero.FindChildren(ANY, ANIMATOR, true, false).OfType<AnimationPlayer>().FirstOrDefault();
         _items = course.FreeSide ? _Tomb(scene, folder) : _Actors(scene);
         _camera.Environment = new Godot.Environment
@@ -48,6 +51,14 @@ internal sealed partial class StageView
         _root.AddChild(_hero);
         parent.AddChild(_root);
         _camera.MakeCurrent();
+    }
+
+    private static Node3D _Fallback(string folder)
+    {
+        var path = Path.Combine(folder, HERO);
+        var hero = File.Exists(path) ? _LoadHero(path) : _Ball();
+        hero.Scale = Vector3.One * SCALE;
+        return hero;
     }
 
     private static Node3D _LoadHero(string path)
@@ -149,7 +160,7 @@ internal sealed partial class StageView
 
         _hero.Position = new(feet.X, feet.Y, feet.Z);
         const float TURN = .24f;
-        var profile = Mathf.Pi / TWO + (_coast ? TURN : ZERO);
+        var profile = _crystalHero ? -Mathf.Pi / TWO : Mathf.Pi / TWO + (_coast ? TURN : ZERO);
         _hero.Rotation = Vector3.Up * (run.FacingLeft ? profile : -profile);
         var lift = _coast ? Math.Min(run.Height / TWO, UP) : run.Height / TWO;
         var ahead = _coast && run.FacingLeft ? -LOOK : LOOK;
@@ -194,7 +205,14 @@ internal sealed partial class StageView
 
     private void _Animate(Run run, bool dash)
     {
-        const double BLEND = .09;
+        if (_crystalHero)
+        {
+            var moving = !_stopped && Input.GetAxis(Main.LEFT, Main.RIGHT) != ZERO;
+            _crystalMotion = _crystalMotion.Next(run, moving, dash || run.Boost > ZERO, _animator?.IsPlaying() == true);
+            _Play(_crystalMotion.Clip, _crystalMotion.Loop);
+            return;
+        }
+
         const string UP_KEY = "ui_up", DOWN_KEY = "ui_down";
         var clip = run switch
         {
@@ -206,11 +224,17 @@ internal sealed partial class StageView
             _ when dash => StageModel.DASH,
             _ => StageModel.RUN
         };
+        _Play(clip, true);
+    }
+
+    private void _Play(string clip, bool loop)
+    {
+        const double BLEND = .09;
         if (_animator == null || _motion == clip || !_animator.HasAnimation(clip))
             return;
 
         _motion = clip;
-        _animator.GetAnimation(clip).LoopMode = Animation.LoopModeEnum.Linear;
+        _animator.GetAnimation(clip).LoopMode = loop ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
         _animator.Play(clip, BLEND);
     }
 }
