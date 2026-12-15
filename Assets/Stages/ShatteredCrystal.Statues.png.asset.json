@@ -1,0 +1,6 @@
+{
+  "game": "ShatteredCrystal",
+  "action": "import-cci",
+  "source": "sc.title.ancient-statues",
+  "output": "ShatteredCrystal.Statues.png"
+}

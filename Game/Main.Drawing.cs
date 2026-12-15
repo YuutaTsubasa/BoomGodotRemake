@@ -28,6 +28,15 @@ public partial class Main
             case Page.ConfirmDelete:
                 _Slots();
                 break;
+            case Page.Map:
+                _Map();
+                break;
+            case Page.Movie:
+            case Page.Briefing:
+            case Page.Outro:
+            case Page.Results:
+                _Scene();
+                break;
             case Page.Playing:
                 _Stage();
                 break;

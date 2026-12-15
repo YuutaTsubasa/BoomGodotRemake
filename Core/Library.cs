@@ -31,7 +31,15 @@ public sealed class Library(Saves saves)
         if (Current.Page != Page.Playing)
             return;
 
-        _Publish(Current with { Run = Current.Run.Step(axis, jump) });
+        var run = Current.Run.Step(axis, jump);
+        if (run.X < Run.END)
+        {
+            _Publish(Current with { Run = run });
+            return;
+        }
+
+        _Publish(Current.Enter(run with { Cleared = true }, Page.Outro));
+        Save();
     }
 
     public void Back()
@@ -42,7 +50,7 @@ public sealed class Library(Saves saves)
 
     public void Save()
     {
-        if (Current.Page != Page.Playing)
+        if (Current.Page < Page.Map)
             return;
 
         saves.Write(Current.Key, Current.Run);

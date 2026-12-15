@@ -30,6 +30,7 @@ try {
     }
     if (!$NoMedia) {
         Invoke-BoomStep dotnet @('run', '--project', 'Pipeline')
+        & ./Prepare-Stages.ps1
     }
     Invoke-BoomStep dotnet @('build', 'Game', '-m:4')
     $project = @('--path', 'Game', '--audio-driver', 'Dummy')

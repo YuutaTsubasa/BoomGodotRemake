@@ -73,11 +73,15 @@ public partial class Main
 
     private void _Footer()
     {
+        const string SKIP = "Skip", MAP = "Map", REPLAY = "Replay", BEGIN = "Enter stage";
         (string Key, string Text)[] hints = State.Page switch
         {
             Page.Library => [(ARROWS, GAME), (ENTER, SELECT), (ESC, EXIT)],
             Page.Start => [(ENTER, START), (ESC, BACK_LABEL)],
             Page.ConfirmDelete => [(ENTER, CONFIRM), (ESC, CANCEL)],
+            Page.Map => [(ENTER, State.Run.Cleared ? REPLAY : BEGIN), (ESC, SAVE)],
+            Page.Movie or Page.Outro or Page.Briefing => [(ENTER, SKIP), (ESC, SAVE)],
+            Page.Results => [(ENTER, MAP), (ESC, SAVE)],
             Page.Playing => [(ARROWS, MOVE), (SPACE, JUMP), (ESC, SAVE)],
             _ => [(ARROWS, FILES), (ENTER, CONTINUE), (DELETE, CONFIRM), (ESC, BACK_LABEL)]
         };

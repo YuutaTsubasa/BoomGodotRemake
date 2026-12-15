@@ -53,19 +53,20 @@ public partial class Main : Control
         if (session.Page == Page.Slots)
             Array.ForEach(SLOTS, _Preview);
 
+        _ChangeScene();
         Array.ForEach(_panels, panel => panel.Display(session));
         QueueRedraw();
     }
 
     private void _Preview(int slot)
     {
-        const string EMPTY = "New game", CORRUPT = "Unreadable", PROGRESS = "{0} / {1} rings";
+        const string EMPTY = "New game", CORRUPT = "Unreadable";
         _used[slot] = false;
         try
         {
             var save = _library.Preview(slot);
             _used[slot] = save.HasValue;
-            _previews[slot] = save is { } run ? string.Format(PROGRESS, run.Rings, Run.TOTAL) : EMPTY;
+            _previews[slot] = save is { } run ? _Progress(run) : EMPTY;
         }
         catch (Exception error) when (_IsStorageError(error))
         {
@@ -75,6 +76,7 @@ public partial class Main : Control
 
     public override void _Process(double delta)
     {
+        _AdvanceScene(delta);
         _time += (float)delta;
         _Layout((float)delta);
         QueueRedraw();
@@ -101,8 +103,22 @@ public partial class Main : Control
 
     public override void _PhysicsProcess(double delta)
     {
-        _library.Tick(Input.GetAxis(LEFT, RIGHT), _jump);
+        if (State.Page == Page.Playing)
+            _Tick();
         _jump = false;
+    }
+
+    private void _Tick()
+    {
+        try
+        {
+            _library.Tick(Input.GetAxis(LEFT, RIGHT), _jump);
+        }
+        catch (Exception error) when (_IsStorageError(error))
+        {
+            _error = ERROR;
+            GD.PushError(error.Message);
+        }
     }
 
     public override void _UnhandledInput(InputEvent input)
@@ -164,7 +180,7 @@ public partial class Main : Control
         if (click.ButtonIndex != MouseButton.Left || State.Page == Page.ConfirmDelete)
             return;
 
-        if (State.Page is Page.Start or Page.Playing)
+        if (State.Page == Page.Start || State.Page >= Page.Map)
         {
             _Accept();
             return;

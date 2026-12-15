@@ -1,0 +1,6 @@
+{
+  "game": "FireAndIce",
+  "action": "import-cci",
+  "source": "fi.title.char-select-blizzard",
+  "output": "FireAndIce.Snow.png"
+}

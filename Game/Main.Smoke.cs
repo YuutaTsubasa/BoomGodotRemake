@@ -41,6 +41,9 @@ public partial class Main
         _Press(ACCEPT);
         _Press(RIGHT);
         _Press(ACCEPT);
+        _Press(ACCEPT);
+        _Press(ACCEPT);
+        _Press(ACCEPT);
         _library.Tick(STEP, true);
         var playing = State;
         if (playing.Page != Page.Playing || playing.Slot != STEP || playing.Run.Height <= FIRST)
