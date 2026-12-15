@@ -7,12 +7,6 @@ public partial class Main
 {
     private const string CLEAR = "STAGE CLEAR", COMPLETE = "Cleared", MAP_NAME = "WORLD MAP";
     private static readonly string[] STAGES = ["Lyric's Tomb", "Seaside Beach", "Kodiak Frontier"];
-    private static readonly string[] MISSIONS =
-    [
-        "Follow the trail through the ruins and escape the tomb.",
-        "Cross the coast and reach the ancient teleporter.",
-        "Find a path through the frozen forest to the crater."
-    ];
     private static readonly string[] ENDINGS =
     [
         "The passage to the excavation site is open.",
@@ -69,7 +63,7 @@ public partial class Main
     {
         const double DURATION = 3.5;
         _sceneTime += delta;
-        if (_film != null || _sceneTime < DURATION || State.Page is not (Page.Movie or Page.Briefing or Page.Outro or Page.Chase or Page.Encounter))
+        if (_film != null || State.Page != Page.Outro || _sceneTime < DURATION)
             return;
 
         _MovieEnded();
@@ -149,10 +143,12 @@ public partial class Main
             return;
         }
 
+        if (State.Page is not (Page.Outro or Page.Results))
+            return;
+
         var result = State.Page == Page.Results;
-        var end = State.Page == Page.Outro;
         var heading = result ? CLEAR : StageName;
-        var caption = end ? ENDINGS[(int)State.Game] : MISSIONS[(int)State.Game];
+        var caption = ENDINGS[(int)State.Game];
         var offset = SWEEP * Mathf.Exp(EASE * (float)_sceneTime);
         DrawRect(new(FIRST, FIRST, WIDTH, HEIGHT), new Color(INK, SHADE));
         DrawRect(new(FIRST, FIRST, WIDTH, BAND), INK);

@@ -41,8 +41,6 @@ public sealed class SessionTests
         store.Move(SECOND);
         store.Accept();
         store.Accept();
-        store.Accept();
-        store.Accept();
         Array.ForEach(Enumerable.Range(FIRST, STEPS).ToArray(), _ => store.Tick(RIGHT, false));
         store.Tick(RIGHT, true);
         var playing = store.Current;
@@ -93,8 +91,6 @@ public sealed class SessionTests
     {
         var file = Path.GetTempFileName();
         var store = new Library(new Saves(file));
-        store.Accept();
-        store.Accept();
         store.Accept();
         store.Accept();
         store.Accept();

@@ -82,7 +82,7 @@ public partial class Main
             Page.Start => [(ENTER, START), (ESC, BACK_LABEL)],
             Page.ConfirmDelete => [(ENTER, CONFIRM), (ESC, CANCEL)],
             Page.Map => [(ENTER, State.Run.Cleared ? REPLAY : BEGIN), (ESC, SAVE)],
-            Page.Chase or Page.Encounter or Page.Movie or Page.Outro or Page.Briefing => [(ENTER, SKIP), (ESC, SAVE)],
+            Page.Chase or Page.Encounter or Page.Movie or Page.Outro => [(ENTER, SKIP), (ESC, SAVE)],
             Page.Results => [(ENTER, MAP), (ESC, SAVE)],
             Page.Playing when _library.Track.FreeSide =>
                 [(STEER, RUN), (SPACE, JUMP), (SHIFT, DASH), (ESC, SAVE)],

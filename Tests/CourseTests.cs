@@ -81,7 +81,7 @@ public sealed class CourseTests
         const float RESUME = 7;
         var track = new Course(PATH, [new(Item.Chase, START, ZERO, WALL, Resume: RESUME)]);
         var store = new Library(new Saves(Directory.CreateTempSubdirectory().FullName), _ => track);
-        const int ENTER = 6;
+        const int ENTER = 4;
         Array.ForEach(Enumerable.Range(ZERO, ENTER).ToArray(), _ => store.Accept());
         Array.ForEach(Enumerable.Range(ZERO, TICKS).ToArray(), _ => store.Tick(RIGHT, false));
         Assert.AreEqual(Page.Chase, store.Current.Page);

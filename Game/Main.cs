@@ -60,6 +60,12 @@ public partial class Main : Control
             Array.ForEach(SLOTS, _Preview);
 
         _ChangeScene();
+        if (_film == null && State.Page is Page.Movie or Page.Chase or Page.Encounter)
+        {
+            _library.Accept();
+            return;
+        }
+
         _LoadStage();
         Array.ForEach(_panels, panel => panel.Display(session));
         QueueRedraw();
@@ -69,7 +75,7 @@ public partial class Main : Control
     {
         _toggle = false;
         _jump = false;
-        if (State.Page is not (Page.Playing or Page.Briefing or Page.Chase or Page.Encounter or Page.Outro or Page.Results))
+        if (State.Page is not (Page.Playing or Page.Chase or Page.Encounter or Page.Outro or Page.Results))
         {
             _stage?.Close();
             _stage = null;

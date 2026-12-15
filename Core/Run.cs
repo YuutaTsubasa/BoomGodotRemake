@@ -1,7 +1,7 @@
 namespace Boom.Core;
 
 [method: System.Text.Json.Serialization.JsonConstructor]
-public readonly record struct Run(float X, float Height, float Velocity, int Rings, Page Phase = Page.Map, bool Cleared = false,
+public readonly record struct Run(float X, float Height, float Velocity, int Rings, Page Phase = Page.Movie, bool Cleared = false,
     int Ticks = Run.ZERO, float Checkpoint = Run.ZERO, int Guard = Run.ZERO, int Jumps = Run.ZERO, bool Fire = false,
     string Collected = Run.EMPTY, int Shards = Run.ZERO, float Lane = Run.ZERO, int Best = Run.ZERO, bool FacingLeft = false, int Boost = Run.ZERO)
 {

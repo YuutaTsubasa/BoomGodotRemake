@@ -47,9 +47,12 @@ public partial class Main
         _Press(ACCEPT);
         _Press(RIGHT);
         _Press(ACCEPT);
-        _Press(ACCEPT);
-        _Press(ACCEPT);
-        _Press(ACCEPT);
+        if (State.Page == Page.Movie)
+            _Press(ACCEPT);
+
+        if (State.Page != Page.Playing)
+            throw new InvalidOperationException("New files should enter gameplay immediately after the intro.");
+
         _library.Tick(STEP, true);
         var playing = State;
         if (playing.Page != Page.Playing || playing.Slot != STEP || playing.Run.Height <= FIRST)

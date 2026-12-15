@@ -24,15 +24,20 @@ public readonly record struct Session(Title Game, Page Page, int Slot, Run Run)
     {
         Page.Library => this with { Page = Page.Start },
         Page.Start => this with { Page = Page.Slots },
-        Page.Slots => this with { Page = saved?.Phase ?? Page.Map, Run = saved ?? Run.NEW },
+        Page.Slots => _Resume(saved ?? Run.NEW),
         Page.Map => Enter(Run.NEW with { Cleared = Run.Cleared, Best = Run.Best }, Page.Movie),
-        Page.Movie => Enter(Run, Page.Briefing),
-        Page.Briefing => Enter(Run, Page.Playing),
-        Page.Chase or Page.Encounter => Enter(Run, Page.Playing),
+        Page.Movie or Page.Chase or Page.Encounter => Enter(Run, Page.Playing),
         Page.Outro => Enter(Run, Page.Results),
         Page.Results => Enter(Run, Page.Map),
         Page.ConfirmDelete => this with { Page = Page.Slots },
         _ => this
+    };
+
+    private Session _Resume(Run saved) => saved.Phase switch
+    {
+        Page.Map when !saved.Cleared => Enter(saved, Page.Movie),
+        Page.Briefing => Enter(saved, Page.Playing),
+        _ => Enter(saved, saved.Phase)
     };
 
     public Session Enter(Run run, Page phase) => this with { Page = phase, Run = run with { Phase = phase } };

@@ -34,7 +34,6 @@ public partial class Main
             case Page.Chase:
             case Page.Encounter:
             case Page.Movie:
-            case Page.Briefing:
             case Page.Outro:
             case Page.Results:
                 _Scene();
