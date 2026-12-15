@@ -1,5 +1,13 @@
 using Boom.Pipeline;
 
+const string DEVICE_INPUT = "private/devices", DEVICE_OUTPUT = "Game/Generated/Stages/Devices";
+const string DEVICES = "--devices", DEVICE_RECIPES = "Assets/Devices";
+if (args is [DEVICES])
+{
+    PrepareDevices();
+    return;
+}
+
 const string CRYSTAL = "--sc-hero";
 if (args is [CRYSTAL, var reference, var source, var destination, .. var images])
 {
@@ -21,3 +29,7 @@ if (args is [TITLE, var recipe, var archive, var output])
 
 const string ASSETS = "Assets", PATTERN = "*.asset.json";
 Array.ForEach(Directory.GetFiles(ASSETS, PATTERN), Converter.Build);
+PrepareDevices();
+
+static void PrepareDevices() => Array.ForEach(Directory.GetFiles(DEVICE_RECIPES, PATTERN),
+    reference => DeviceAsset.Build(reference, DEVICE_INPUT, DEVICE_OUTPUT));

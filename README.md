@@ -63,9 +63,10 @@ It updates at the physics rate and interpolates the player and camera together.
 Brief direction changes keep the view ahead steady. Some pots
 and foliage sit behind the walking lane to keep the feet visible.
 
-On the main plane, flat anchor and fan placeholders get procedural 3D
-parts for side visibility. Fans rotate during gameplay. These are visual
-details only. They do not add grapple or lift mechanics.
+On the main plane, anchors pulse and fans rotate. Their motion follows
+the gameplay clock and resumes with the save. They are visual details
+only and do not add grapple or lift mechanics. See the optional device
+models below to replace the procedural parts.
 
 New saves retain the player's vertical position, including mid-jump.
 Older saves use the nearest surface to the former guided route. The
@@ -116,6 +117,30 @@ A new file starts the opening movie and enters the first stage directly.
 Press Enter to skip a film. Missing intro or mid-stage footage is skipped
 automatically. Leaving during a movie restarts the same clip on resume.
 The map becomes available after the results screen for replay.
+
+## Optional SC device models
+
+Place either of your own static glTF 2.0 models in `private/devices/`.
+The scene origin stays at the existing level marker. Use Y up and face
+the camera along +Z. Keep the stationary housing outside the moving node.
+
+| Local file | Moving node | Motion |
+| --- | --- | --- |
+| `Anchor.glb` | `Pulse` | Pulses the selected part around its local origin |
+| `Fan.glb` | `Rotor` | Spins the blades around local +Z |
+
+Each moving node must appear once in the active scene. To bind another
+name, change `motionNode` in the matching `Assets/Devices/*.asset.json`.
+Use one embedded geometry buffer, with embedded images or PNG files next
+to the GLB. External PNG names may contain letters, digits, spaces, dots,
+underscores and hyphens. Subdirectories and network URLs are rejected.
+
+`Start.ps1` prepares both references before Godot starts. To refresh only
+the devices, run `dotnet run --project Pipeline -- --devices`. The output
+under `Game/Generated/Stages/Devices/` is disposable. If a GLB or a linked
+PNG is missing, the next run drops that device's cached output and uses
+the procedural model. Only the JSON references belong in Git. This path
+consumes local GLBs and does not extract device models from a ROM.
 
 ## Stage conversion
 
