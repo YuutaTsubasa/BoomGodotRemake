@@ -37,10 +37,8 @@ public partial class Main
         switch (State.Page)
         {
             case Page.Library:
-                Array.ForEach(_panels, _Card);
-                break;
             case Page.Start:
-                _Start();
+                Array.ForEach(_panels, _Card);
                 break;
             case Page.Slots:
             case Page.ConfirmDelete:
@@ -80,22 +78,24 @@ public partial class Main
 
     private void _Card(Panorama panel)
     {
-        const float DIM = 0.32f, MARGIN = 0.94f, LOGO_Y = 345;
+        const float DIM = 0.32f, MARGIN = 0.94f, LOGO_Y = 345, START_Y = 301, START_SIZE = 662;
+        const float MIN_LOGO = 18, CARD_WIDTH = WIDTH * ACTIVE;
         var box = panel.Surface.GetRect();
-        _Logo(panel, box.GetCenter().X, LOGO_Y, box.Size.X * MARGIN);
+        if (!panel.Surface.Visible)
+            return;
+
+        var expansion = Mathf.InverseLerp(CARD_WIDTH, WIDTH, Mathf.Max(CARD_WIDTH, box.Size.X));
+        var width = Mathf.Lerp(Mathf.Min(box.Size.X, CARD_WIDTH) * MARGIN, START_SIZE, expansion);
+        if (width >= MIN_LOGO)
+            _Logo(panel, box.GetCenter().X, Mathf.Lerp(LOGO_Y, START_Y, expansion), width);
+
         if (panel.Game != State.Game)
         {
             DrawRect(box, new Color(INK, DIM));
             return;
         }
 
-        DrawRect(new(box.Position.X, BOTTOM - GAP, box.Size.X, GAP), GOLD);
-    }
-
-    private void _Start()
-    {
-        const float LOGO_Y = 301, SIZE = 662;
-        _Logo(_panels[(int)State.Game], CENTER, LOGO_Y, SIZE);
+        DrawRect(new(box.Position.X, BOTTOM - GAP, box.Size.X, GAP), new Color(GOLD, FULL_WIDTH_RATIO - expansion));
     }
 
     private void _Logo(Panorama panel, float center, float middle, float width)
