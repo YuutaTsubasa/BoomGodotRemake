@@ -8,7 +8,7 @@ internal sealed class HandheldTitle
 {
     private const string FOLDER = "res://Generated/Stages/", ISLAND = ".Island.glb", ART = ".Overlay.glb", CAMERA = ".Camera.json";
     private const string DRAGON = "STATIC_StartDragon", GLOW = "STATIC_StartDragonGlow";
-    private const int ZERO = 0, ONE = 1, WIDTH = 960, HEIGHT = 540;
+    private const int PRIMARY_SURFACE = 0, CAMERA_X = 0, WIDTH = 960, HEIGHT = 540;
     private const float DISTANCE = 12, NEAR = .05f;
     private readonly TitleShot[] _shots;
     private readonly Camera3D _camera;
@@ -64,7 +64,7 @@ internal sealed class HandheldTitle
         if (_dragon != null && name.StartsWith(DRAGON, StringComparison.Ordinal))
             layer.Reparent(_dragon, false);
 
-        if (layer.GetActiveMaterial(ZERO) is not BaseMaterial3D material)
+        if (layer.GetActiveMaterial(PRIMARY_SURFACE) is not BaseMaterial3D material)
             return;
 
         material.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
@@ -106,7 +106,7 @@ internal sealed class HandheldTitle
         var camera = _Camera(view);
         camera.Projection = Camera3D.ProjectionType.Orthogonal;
         camera.Size = size;
-        camera.Position = new(ZERO, y, DISTANCE);
+        camera.Position = new(CAMERA_X, y, DISTANCE);
     }
 
     public void Display(Page page, bool selected)
@@ -136,7 +136,7 @@ internal sealed class HandheldTitle
         if (_time >= _shots[_shot].Duration)
         {
             _time -= _shots[_shot].Duration;
-            _shot = (_shot + ONE) % _shots.Length;
+            _shot = (_shot + 1) % _shots.Length;
         }
 
         _Frame();

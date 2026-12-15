@@ -10,7 +10,8 @@ internal static class StageModel
     private const string ANIMATIONS = "animations", IMAGES = "images", NAME = "name", TYPE = "mimeType";
     private const string USED = "extensionsUsed", REQUIRED = "extensionsRequired", TEXTURES = "textures";
     private const string SOURCE = "source", PNG = "image/png";
-    private const int ZERO = 0, ONE = 1, HEADER = 12, CHUNK = 8, ALIGN = 4;
+    private const int HASH_OFFSET = 0, FILE_START = 0, DEFAULT_BYTE_OFFSET = 0;
+    private const int HEADER = 12, CHUNK = 8, ALIGN = 4;
     private static readonly string[] CLIPS = [IDLE, RUN, AIR, DASH, CLEAR, GUARD];
 
     public static Node3D Load(string path, bool adapt = false)
@@ -35,7 +36,7 @@ internal static class StageModel
         if (File.Exists(cache))
         {
             var saved = File.ReadAllBytes(cache);
-            if (saved.Length > hash.Length && saved.AsSpan(ZERO, hash.Length).SequenceEqual(hash))
+            if (saved.Length > hash.Length && saved.AsSpan(HASH_OFFSET, hash.Length).SequenceEqual(hash))
                 return saved[hash.Length..];
         }
 
@@ -58,7 +59,7 @@ internal static class StageModel
         using var json = JsonDocument.Parse(bytes.AsMemory(JSON_START, length));
         var body = bytes.AsMemory(JSON_START + length + CHUNK);
         using var output = new MemoryStream();
-        output.Write(bytes, ZERO, JSON_START);
+        output.Write(bytes, FILE_START, JSON_START);
         using (var writer = new Utf8JsonWriter(output))
         {
             writer.WriteStartObject();
@@ -81,7 +82,7 @@ internal static class StageModel
         const string VIEW = "bufferView", VIEWS = "bufferViews", START = "byteOffset", LENGTH = "byteLength";
         const string URI = "uri", DATA = "data:image/png;base64,";
         var view = root.GetProperty(VIEWS)[image.GetProperty(VIEW).GetInt32()];
-        var offset = view.TryGetProperty(START, out var start) ? start.GetInt32() : ZERO;
+        var offset = view.TryGetProperty(START, out var start) ? start.GetInt32() : DEFAULT_BYTE_OFFSET;
         var dds = body.Slice(offset, view.GetProperty(LENGTH).GetInt32());
         const int HEIGHT = 12, WIDTH = 16, CODE = 84, DXT1 = 0x31545844, DXT5 = 0x35545844;
         const int DATA_START = 128, MIN = 4, PAIR = 2, MAX = 4096;
@@ -119,7 +120,7 @@ internal static class StageModel
         {
             case IMAGES:
                 var png = elements.Where(e => e.GetProperty(TYPE).GetString() == PNG).ToArray();
-                if (png.Length == ZERO)
+                if (png.Length == 0)
                     Array.ForEach(elements, e => _Texture(e, writer, root, body));
                 else
                     Array.ForEach(png, e => e.WriteTo(writer));
@@ -129,7 +130,7 @@ internal static class StageModel
                 Array.ForEach(elements.Where(e => CLIPS.Contains(e.GetProperty(NAME).GetString())).ToArray(), e => e.WriteTo(writer));
                 break;
             case TEXTURES:
-                Array.ForEach(Enumerable.Range(ZERO, elements.Length).ToArray(), index =>
+                Array.ForEach(Enumerable.Range(0, elements.Length).ToArray(), index =>
                 {
                     writer.WriteStartObject();
                     writer.WriteNumber(SOURCE, index);

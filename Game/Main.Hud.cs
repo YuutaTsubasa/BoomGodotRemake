@@ -30,13 +30,13 @@ public partial class Main
         const string SHARDS = "SHARDS", CRATES = "CRATES", COUNTER = "{0} / {1}", ELEMENT = "MODE", ICE = "ICE", FIRE = "FIRE";
         var crystal = State.Game == Title.ShatteredCrystal;
         var (found, total) = _minimap.Collection;
-        if (total > FIRST)
+        if (total > 0)
             _Stat(crystal ? SHARDS : CRATES, string.Format(COUNTER, found, total), THIRD_ROW);
 
         if (State.Game != Title.FireAndIce)
             return;
 
-        var y = total > FIRST ? THIRD_ROW + ROW : THIRD_ROW;
+        var y = total > 0 ? THIRD_ROW + ROW : THIRD_ROW;
         var tint = run.Fire ? Colors.Orange : Colors.LightSkyBlue;
         _Stat(ELEMENT, run.Fire ? FIRE : ICE, y, tint);
     }
@@ -46,7 +46,7 @@ public partial class Main
         const int Y = 66;
         const string SWITCH = "X    Switch element", HIT = "Recovering";
         var blocked = _library.Track.Blocked(run);
-        if (!blocked && run.Guard == FIRST)
+        if (!blocked && run.Guard == 0)
             return;
 
         var text = blocked ? SWITCH : HIT;
@@ -71,7 +71,7 @@ public partial class Main
 
     private void _Controls((string Key, string Text)[] hints)
     {
-        const int FONT = 18, Y = 696, KEY_PAD = 14, SPACE_AFTER = 22, PAD = 7, LIFT = 18, H = 24;
+        const int FONT = 18, HINT_BASELINE = 696, KEY_PAD = 14, SPACE_AFTER = 22, PAD = 7, LIFT = 18, KEY_HEIGHT = 24;
         const float SHADE = .65f;
         float Measure(string text) => TEXT.GetStringSize(text, fontSize: FONT).X;
         float Span((string Key, string Text) hint) => Measure(hint.Key) + KEY_PAD + PAD + Measure(hint.Text) + SPACE_AFTER;
@@ -79,10 +79,10 @@ public partial class Main
         Array.ForEach(hints, hint =>
         {
             var w = Measure(hint.Key) + KEY_PAD;
-            DrawRect(new(x, Y - LIFT, w, H), new Color(OUTLINE, SHADE));
-            DrawRect(new(x, Y - LIFT + H, w, STEP), MIST);
-            _Outlined(hint.Key, new(x + KEY_PAD * HALF, Y), FONT, WHITE);
-            _Outlined(hint.Text, new(x + w + PAD, Y), FONT, WHITE);
+            DrawRect(new(x, HINT_BASELINE - LIFT, w, KEY_HEIGHT), new Color(OUTLINE, SHADE));
+            DrawRect(new(x, HINT_BASELINE - LIFT + KEY_HEIGHT, w, KEY_UNDERLINE), MIST);
+            _Outlined(hint.Key, new(x + KEY_PAD * HALF, HINT_BASELINE), FONT, WHITE);
+            _Outlined(hint.Text, new(x + w + PAD, HINT_BASELINE), FONT, WHITE);
             x += Span(hint);
         });
     }

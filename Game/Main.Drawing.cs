@@ -136,9 +136,9 @@ public partial class Main
         const float DESIGN_WIDTH = 654;
         const int SONIC = 115, B_Y = 84, FIRST_X = 166, FIRST_Y = 111, SECOND_X = 339, SECOND_Y = 113;
         const int M_X = 440, M_Y = 94, RISE_X = 85, LYR_X = 321, LINE = 267, OF_X = 282, OF_Y = 284;
-        const float OF_SCALE = 0.57f, SUB_SCALE = 0.95f;
+        const float LOGO_ORIGIN = 0, NATURAL_SCALE = 1, OF_SCALE = 0.57f, SUB_SCALE = 0.95f;
         var scale = width / DESIGN_WIDTH;
-        void DrawPart(Texture2D? texture, float left, float top, float ratio = STEP)
+        void DrawPart(Texture2D? texture, float left, float top, float ratio = NATURAL_SCALE)
         {
             if (texture == null)
                 return;
@@ -147,8 +147,8 @@ public partial class Main
             DrawTextureRect(texture, new(point, texture.GetSize() * scale * ratio), false);
         }
 
-        DrawPart(panel.Brand, SONIC, FIRST);
-        DrawPart(panel.B, FIRST, B_Y);
+        DrawPart(panel.Brand, SONIC, LOGO_ORIGIN);
+        DrawPart(panel.B, LOGO_ORIGIN, B_Y);
         DrawPart(panel.M, M_X, M_Y);
         DrawPart(panel.SecondO, SECOND_X, SECOND_Y);
         DrawPart(panel.FirstO, FIRST_X, FIRST_Y);
@@ -171,8 +171,8 @@ public partial class Main
     private void _Practice(Run run)
     {
         const int FLOOR = 528, UNIT = 38, RADIUS = 28, ORIGIN = 310;
-        DrawRect(new(FIRST, FLOOR, WIDTH, HEIGHT - FLOOR), INK);
-        Array.ForEach(Enumerable.Range(FIRST, _library.Track.Objects.Count).ToArray(), i =>
+        DrawRect(new(SCREEN_LEFT, FLOOR, WIDTH, HEIGHT - FLOOR), INK);
+        Array.ForEach(Enumerable.Range(0, _library.Track.Objects.Count).ToArray(), i =>
         {
             if (run.Taken(i))
                 return;

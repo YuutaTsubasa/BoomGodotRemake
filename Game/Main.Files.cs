@@ -14,9 +14,9 @@ public partial class Main
 
     private Rect2 _SlotRect(int slot)
     {
-        const int STRIDE = 296, TALL = 426, SHORT = 106, CARD_W = 248, BOX_W = 256;
+        const int MIDDLE_SLOT = 1, STRIDE = 296, TALL = 426, SHORT = 106, CARD_W = 248, BOX_W = 256;
         const int BASE = 133, LOW = 514, LIFT = 19, SHIFT = 8;
-        var x = CENTER + (slot - STEP) * STRIDE;
+        var x = CENTER + (slot - MIDDLE_SLOT) * STRIDE;
         var selected = slot == State.Slot;
         return State.Game == Title.RiseOfLyric
             ? new(x - CARD_W * HALF, selected ? BASE - LIFT : BASE, CARD_W, TALL)
@@ -25,9 +25,9 @@ public partial class Main
 
     private void _Slots()
     {
-        const int Y = 32, W = 253, H = 64, LABEL = 71, TEXT_Y = 78;
-        DrawRect(new(PADDING, Y, W, H), BAR);
-        DrawRect(new(PADDING, Y, GAP, H), GOLD);
+        const int TITLE_TOP = 32, TITLE_WIDTH = 253, TITLE_HEIGHT = 64, LABEL = 71, TEXT_Y = 78;
+        DrawRect(new(PADDING, TITLE_TOP, TITLE_WIDTH, TITLE_HEIGHT), BAR);
+        DrawRect(new(PADDING, TITLE_TOP, GAP, TITLE_HEIGHT), GOLD);
         _Label(CHOOSE, LABEL, TEXT_Y, LARGE, WHITE);
         Array.ForEach(SLOTS, _File);
         if (State.Page != Page.ConfirmDelete)
@@ -41,7 +41,7 @@ public partial class Main
         const int INSET = 25, NAME_Y = 42, DATA_Y = 77, CAPTION = 36, DETAILS = 66;
         var box = _SlotRect(slot);
         var active = slot == State.Slot;
-        var name = string.Format(FILE_NAME, slot + STEP);
+        var name = string.Format(FILE_NAME, slot + 1);
         var panel = _panels[(int)State.Game];
         var image = _used[slot] ? panel.Saved : panel.Card;
         if (image != null && State.Game == Title.RiseOfLyric)
@@ -63,12 +63,12 @@ public partial class Main
 
     private void _ConfirmDelete()
     {
-        const int X = 370, Y = 278, W = 540, H = 150, LINE = 368;
+        const int DIALOG_X = 370, DIALOG_Y = 278, DIALOG_WIDTH = 540, DIALOG_HEIGHT = 150, PROMPT_Y = 368;
         const float SHADE = 0.72f;
         const string ASK = "Delete File {0}?";
-        DrawRect(new(FIRST, FIRST, WIDTH, HEIGHT), new Color(INK, SHADE));
-        DrawRect(new(X, Y, W, H), INK);
-        _Centered(string.Format(ASK, State.Slot + STEP), CENTER, LINE, LARGE, GOLD);
+        DrawRect(SCREEN, new Color(INK, SHADE));
+        DrawRect(new(DIALOG_X, DIALOG_Y, DIALOG_WIDTH, DIALOG_HEIGHT), INK);
+        _Centered(string.Format(ASK, State.Slot + 1), CENTER, PROMPT_Y, LARGE, GOLD);
     }
 
     private void _Footer()
@@ -97,18 +97,18 @@ public partial class Main
             return;
         }
 
-        const int MARGIN = 18, SPACE_AFTER = 26, PAD = 10, Y = 673, H = 30, BASE = 696;
+        const int MARGIN = 18, SPACE_AFTER = 26, PAD = 10, KEY_TOP = 673, KEY_HEIGHT = 30, TEXT_BASELINE = 696;
         float Measure(string text) => TEXT.GetStringSize(text, fontSize: SMALL).X;
         float HintWidth((string Key, string Text) hint) => Measure(hint.Key) + MARGIN + PAD + Measure(hint.Text) + SPACE_AFTER;
         var x = (WIDTH - hints.Sum(HintWidth) + SPACE_AFTER) * HALF;
-        DrawRect(new(FIRST, BOTTOM, WIDTH, HEIGHT - BOTTOM), BAR);
+        DrawRect(new(SCREEN_LEFT, BOTTOM, WIDTH, HEIGHT - BOTTOM), BAR);
         Array.ForEach(hints, hint =>
         {
             var w = Measure(hint.Key) + MARGIN;
-            DrawRect(new(x, Y, w, H), KEY);
-            DrawRect(new(x, Y + H, w, STEP), MIST);
-            _Centered(hint.Key, x + w * HALF, BASE, SMALL, WHITE);
-            _Label(hint.Text, x + w + PAD, BASE, SMALL, WHITE);
+            DrawRect(new(x, KEY_TOP, w, KEY_HEIGHT), KEY);
+            DrawRect(new(x, KEY_TOP + KEY_HEIGHT, w, KEY_UNDERLINE), MIST);
+            _Centered(hint.Key, x + w * HALF, TEXT_BASELINE, SMALL, WHITE);
+            _Label(hint.Text, x + w + PAD, TEXT_BASELINE, SMALL, WHITE);
             x += HintWidth(hint);
         });
     }
