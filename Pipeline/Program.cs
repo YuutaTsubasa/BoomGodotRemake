@@ -1,10 +1,21 @@
 using Boom.Pipeline;
 
 const string DEVICE_INPUT = "private/devices", DEVICE_OUTPUT = "Game/Generated/Stages/Devices";
-const string DEVICES = "--devices", DEVICE_RECIPES = "Assets/Devices";
+const string DEVICES = "--devices", DEVICE_RECIPES = "Assets/Devices", CRYSTAL_DEVICE = "--sc-device";
 if (args is [DEVICES])
 {
     PrepareDevices();
+    return;
+}
+
+if (args is [CRYSTAL_DEVICE, var deviceReference, var deviceArchive, var deviceOutput])
+{
+    var deviceRecipe = DeviceRecipe.Load(deviceReference);
+    var glb = CrystalDevice.Extract(File.ReadAllBytes(deviceArchive), deviceRecipe);
+    if (Path.GetDirectoryName(deviceOutput) is { Length: > 0 } folder)
+        Directory.CreateDirectory(folder);
+
+    File.WriteAllBytes(deviceOutput, glb);
     return;
 }
 

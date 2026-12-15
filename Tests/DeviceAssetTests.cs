@@ -158,6 +158,61 @@ public sealed class DeviceAssetTests
         CollectionAssert.AreEqual(initial, File.ReadAllBytes(other));
     }
 
+    [TestMethod]
+    public void RejectsUnsafePartNamesInDeviceRecipes()
+    {
+        const string UNSAFE = """
+            {"source":"/Levels/Test/Parts.asan.cooked","geometry":"TestFan",
+            "staticParts":["../BadPart"],"movingParts":["GoodPart"],
+            "textures":{"paint.png":"Finish_C.tga"},"motionNode":"Rotor","output":"Fan.glb"}
+            """;
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var reference = Path.Combine(folder, FAN_REFERENCE);
+        File.WriteAllText(reference, UNSAFE);
+        Assert.ThrowsExactly<InvalidDataException>(() => DeviceRecipe.Load(reference));
+    }
+
+    [TestMethod]
+    public void LocalAnchorAndFanRecipesExtractAndPackFromBeachArchive()
+    {
+        const string ARCHIVE_PATH = "../../../../private/stages/sc-beach.asan";
+        const string ANCHOR_RECIPE = "../../../../Assets/Devices/Anchor.glb.asset.json";
+        const string FAN_RECIPE = "../../../../Assets/Devices/Fan.glb.asset.json";
+        const string ABSENT = "Requires a locally prepared SC archive.";
+        const string TRANSLATION = "translation", ROTATION = "rotation";
+        const int ANCHOR_TEXTURES = 4, FAN_TEXTURES = 3, DEVICE_NODES = 2, EXPECTED_PIVOTS = 1;
+        var source = Path.Combine(AppContext.BaseDirectory, ARCHIVE_PATH);
+        if (!File.Exists(source))
+            Assert.Inconclusive(ABSENT);
+
+        var bytes = File.ReadAllBytes(source);
+        _VerifyExtracted(bytes, Path.Combine(AppContext.BaseDirectory, ANCHOR_RECIPE), ANCHOR_TEXTURES, TRANSLATION);
+        _VerifyExtracted(bytes, Path.Combine(AppContext.BaseDirectory, FAN_RECIPE), FAN_TEXTURES, ROTATION);
+
+        static void _VerifyExtracted(byte[] archiveBytes, string recipePath, int expectedTextures, string pivotTransform)
+        {
+            var recipe = DeviceRecipe.Load(recipePath);
+            var extracted = CrystalDevice.Extract(archiveBytes, recipe);
+            using (var raw = JsonDocument.Parse(extracted.AsMemory(JSON_OFFSET, BitConverter.ToInt32(extracted, JSON_LENGTH))))
+            {
+                var root = raw.RootElement;
+                Assert.AreEqual(DEVICE_NODES, root.GetProperty(NODES).GetArrayLength());
+                Assert.AreEqual(expectedTextures, root.GetProperty(IMAGES).GetArrayLength());
+                var moving = root.GetProperty(NODES).EnumerateArray()
+                    .Single(node => node.GetProperty(NAME).GetString() == recipe.MotionNode);
+                Assert.IsTrue(moving.TryGetProperty(pivotTransform, out _));
+            }
+
+            var packed = DeviceAsset.Pack(extracted, recipe.MotionNode, _ => PNG);
+            using var final = JsonDocument.Parse(packed.AsMemory(JSON_OFFSET, BitConverter.ToInt32(packed, JSON_LENGTH)));
+            var finalRoot = final.RootElement;
+            Assert.AreEqual(EXPECTED_PIVOTS, finalRoot.GetProperty(NODES).EnumerateArray()
+                .Count(node => node.GetProperty(NAME).GetString() == DeviceMotion.PIVOT));
+            Assert.IsTrue(finalRoot.GetProperty(IMAGES).EnumerateArray()
+                .All(image => image.GetProperty(URI).GetString()!.StartsWith(PREFIX, StringComparison.Ordinal)));
+        }
+    }
+
     private static byte[] _Model(string texture)
     {
         const int MAGIC = 0x46546c67, VERSION = 2, JSON = 0x4e4f534a, BINARY = 0x004e4942;

@@ -4,8 +4,9 @@ using Boom.Core;
 
 namespace Boom.Pipeline;
 
-internal readonly record struct DeviceRecipe(string Source, string MotionNode, string? Output,
-    string? Geometry, Dictionary<string, string>? Textures)
+public readonly record struct DeviceRecipe(string Source, string MotionNode, string? Output,
+    string? Geometry, Dictionary<string, string>? Textures, string? Game = null,
+    string[]? StaticParts = null, string[]? MovingParts = null, bool SpinUp = false)
 {
     private const string ARCHIVE = @"\A/(?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_-]+\.asan\.cooked\z";
     private const string MESH = @"\A[A-Za-z0-9_-]+\z", TEXTURE = @"\A[A-Za-z0-9_-]+\.tga\z";
@@ -27,9 +28,11 @@ internal readonly record struct DeviceRecipe(string Source, string MotionNode, s
     private bool _ValidSource()
     {
         if (Output == null)
-            return Geometry == null && Textures == null;
+            return Geometry == null && Textures == null && StaticParts == null && MovingParts == null;
 
-        return Regex.IsMatch(Source ?? string.Empty, ARCHIVE) && Regex.IsMatch(Geometry ?? string.Empty, MESH)
+        var validParts = (StaticParts == null || StaticParts.All(p => Regex.IsMatch(p ?? string.Empty, MESH)))
+            && (MovingParts == null || MovingParts.All(p => Regex.IsMatch(p ?? string.Empty, MESH)));
+        return validParts && Regex.IsMatch(Source ?? string.Empty, ARCHIVE) && Regex.IsMatch(Geometry ?? string.Empty, MESH)
             && Textures != null && Textures.All(entry => DeviceAsset.IsLocalPng(entry.Key)
                 && Regex.IsMatch(entry.Value ?? string.Empty, TEXTURE));
     }

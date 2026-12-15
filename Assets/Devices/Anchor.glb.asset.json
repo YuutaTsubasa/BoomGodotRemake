@@ -1,6 +1,16 @@
 {
+  "game": "ShatteredCrystal",
   "source": "/Levels/Coast/Beach01/All_Combined.asan.cooked",
   "geometry": "STATIC_BungeeAnchor",
+  "staticParts": [
+    "STATIC_BungeeAnchorBody",
+    "STATIC_BungeeAnchorFire1",
+    "STATIC_BungeeAnchorFire2"
+  ],
+  "movingParts": [
+    "STATIC_BungeeAnchorPart1",
+    "STATIC_BungeeAnchorGlow1"
+  ],
   "textures": {
     "main.png": "BungeeAnchorMain1_C.tga",
     "glow.png": "BungeeAnchorGlow2_C.tga",

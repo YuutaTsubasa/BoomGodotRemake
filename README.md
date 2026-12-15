@@ -148,11 +148,14 @@ If a named model is absent, the pipeline also checks `private/devices/Anchor.glb
 or `private/devices/Fan.glb` with the original PNG filenames. If the selected
 model lacks a linked PNG, only that device returns to the procedural model.
 
-`Start.ps1` prepares both references before Godot starts. To refresh only
-the devices, run `dotnet run --project Pipeline -- --devices`. The output
-under `Game/Generated/Stages/Devices/` is disposable. Missing inputs clear
-the affected cached output. Only the JSON references belong in Git. This
-step consumes local GLBs and PNGs and does not extract files from a ROM.
+`Prepare-Stages.ps1` extracts the device geometry and textures from the local
+Shattered Crystal ROM into `private/devices/Levels/Coast/Beach01/All_Combined.asan.cooked/`
+and runs `dotnet run --project Pipeline -- --devices` to pack them into
+`Game/Generated/Stages/Devices/`. `Start.ps1` runs both steps before Godot
+starts. To repack local overrides without re-extracting from the ROM, run
+`dotnet run --project Pipeline -- --devices`. The output under
+`Game/Generated/Stages/Devices/` is disposable. Missing inputs clear the
+affected cached output. Only the JSON references belong in Git.
 
 ## Stage conversion
 
