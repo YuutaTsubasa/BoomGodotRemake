@@ -34,7 +34,7 @@ internal sealed partial class StageView
         if (_isShatteredCrystal)
         {
             _ClearLane(scene);
-            _devices = new CoastDevices(scene);
+            _devices = new CoastDevices(scene, folder);
         }
 
         const string CRYSTAL = "ShatteredCrystal.Hero.glb";

@@ -1,3 +1,4 @@
+using Boom.Core;
 using Godot;
 
 namespace Boom;
@@ -22,37 +23,89 @@ internal sealed class CoastDevices
     private readonly SphereMesh _hub = new() { Radius = HUB_RADIUS, Height = HUB_RADIUS + HUB_RADIUS, Material = _Finish(BRASS) };
     private const float RIVET_RADIUS = .068f, RIVET_DIAMETER = RIVET_RADIUS + RIVET_RADIUS;
     private readonly SphereMesh _rivet = new() { Radius = RIVET_RADIUS, Height = RIVET_DIAMETER, Material = _Finish(LIGHT) };
-    private readonly List<Node3D> _rotors = [];
+    private readonly List<(Node3D Node, Quaternion BaseRotation)> _rotors = [];
+    private readonly List<(Node3D Node, Vector3 BaseScale)> _pulses = [];
 
-    public CoastDevices(Node3D scene)
+    public CoastDevices(Node3D scene, string folder)
     {
         var flat = scene.GetChildren().OfType<MeshInstance3D>().Where(node =>
-            Math.Abs(node.Position.Z) < LANE_DEPTH && node.Mesh != null && node.GetAabb().Size.Y <= FLAT_TOLERANCE);
-        Array.ForEach(flat.ToArray(), _Place);
+            Math.Abs(node.Position.Z) < LANE_DEPTH && node.Mesh != null && node.GetAabb().Size.Y <= FLAT_TOLERANCE).ToArray();
+        _Place(flat, ANCHOR, Path.Combine(folder, DeviceMotion.DIRECTORY, DeviceMotion.ANCHOR), _Anchor, _Pulse);
+        _Place(flat, FAN, Path.Combine(folder, DeviceMotion.DIRECTORY, DeviceMotion.FAN), _Fan, _Spin);
     }
 
     public void Display(int ticks, float fraction)
     {
-        const int TICKS_PER_TURN = 75;
-        var angle = (ticks % TICKS_PER_TURN + fraction) * (Mathf.Tau / TICKS_PER_TURN);
-        _rotors.ForEach(rotor => rotor.Rotation = Vector3.Back * angle);
+        var pose = DeviceMotion.Sample(ticks, fraction);
+        var spin = new Quaternion(Vector3.Back, pose.Rotation);
+        _rotors.ForEach(rotor => rotor.Node.Quaternion = rotor.BaseRotation * spin);
+        _pulses.ForEach(pulse => pulse.Node.Scale = pulse.BaseScale * pose.Pulse);
     }
 
-    private void _Place(MeshInstance3D node)
+    private void _Pulse(Node3D node) => _pulses.Add((node, node.Scale));
+    private void _Spin(Node3D node) => _rotors.Add((node, node.Quaternion));
+
+    private static void _Place(MeshInstance3D[] nodes, string prefix, string path,
+        Action<MeshInstance3D> fallback, Action<Node3D> animate)
     {
-        var name = node.Name.ToString();
-        if (name.StartsWith(ANCHOR, StringComparison.Ordinal))
-            _Anchor(node);
-        else if (name.StartsWith(FAN, StringComparison.Ordinal))
-            _Fan(node);
+        var instances = nodes.Where(node => node.Name.ToString().StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        if (instances.Length == 0)
+            return;
+
+        var template = _Template(path);
+        try
+        {
+            Array.ForEach(instances, node =>
+            {
+                node.Mesh = null;
+                if (template == null)
+                {
+                    fallback(node);
+                    return;
+                }
+
+                var model = (Node3D)template.Duplicate();
+                node.AddChild(model);
+                animate(_Pivot(model)!);
+            });
+        }
+        finally
+        {
+            template?.Free();
+        }
+    }
+
+    private static Node3D? _Pivot(Node3D model) => model.Name == DeviceMotion.PIVOT
+        ? model : model.FindChild(DeviceMotion.PIVOT, true, false) as Node3D;
+
+    private static Node3D? _Template(string path)
+    {
+        if (!File.Exists(path))
+            return null;
+
+        try
+        {
+            var model = StageModel.Load(path);
+            if (_Pivot(model) != null)
+                return model;
+
+            model.Free();
+            const string MISSING_PIVOT = "Device pivot missing in {0}.";
+            GD.PushWarning(string.Format(MISSING_PIVOT, path));
+        }
+        catch (InvalidDataException error)
+        {
+            GD.PushWarning(error.Message);
+        }
+
+        return null;
     }
 
     private void _Anchor(MeshInstance3D node)
     {
         const float CLAMP_RADIUS = .57f, RIVET_DEPTH = .16f;
-        node.Mesh = null;
         _Part(node, _hoop, Vector3.Zero, Vector3.Right * FACE_CAMERA);
-        _Part(node, _liner, Vector3.Zero, Vector3.Right * FACE_CAMERA);
+        _Pulse(_Part(node, _liner, Vector3.Zero, Vector3.Right * FACE_CAMERA));
         _Spokes(node, _clamp, CLAMP_COUNT, CLAMP_RADIUS, Vector3.Zero);
         _Spokes(node, _rivet, CLAMP_COUNT, CLAMP_RADIUS, Vector3.Zero, RIVET_DEPTH);
     }
@@ -60,7 +113,6 @@ internal sealed class CoastDevices
     private void _Fan(MeshInstance3D node)
     {
         const float BLADE_RADIUS = .42f, RAKE = .28f, PITCH = .4f, FOOT_HEIGHT = .12f;
-        node.Mesh = null;
         var center = Vector3.Up * FAN_CENTER;
         _Part(node, _pedestal, Vector3.Up * FOOT_HEIGHT, Vector3.Zero);
         _Part(node, _housing, center, Vector3.Right * FACE_CAMERA);
@@ -68,7 +120,7 @@ internal sealed class CoastDevices
         var rotor = new Node3D { Position = center };
         node.AddChild(rotor);
         _Spokes(rotor, _blade, BLADE_COUNT, BLADE_RADIUS, Vector3.Up * PITCH + Vector3.Back * RAKE);
-        _rotors.Add(rotor);
+        _Spin(rotor);
     }
 
     private static void _Spokes(Node3D parent, Mesh mesh, int count, float radius, Vector3 tilt, float depth = 0)
@@ -93,6 +145,10 @@ internal sealed class CoastDevices
         return finish;
     }
 
-    private static void _Part(Node3D parent, Mesh mesh, Vector3 position, Vector3 rotation) =>
-        parent.AddChild(new MeshInstance3D { Mesh = mesh, Position = position, Rotation = rotation });
+    private static MeshInstance3D _Part(Node3D parent, Mesh mesh, Vector3 position, Vector3 rotation)
+    {
+        var part = new MeshInstance3D { Mesh = mesh, Position = position, Rotation = rotation };
+        parent.AddChild(part);
+        return part;
+    }
 }
