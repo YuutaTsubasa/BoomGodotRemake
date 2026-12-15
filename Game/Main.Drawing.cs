@@ -10,8 +10,24 @@ public partial class Main
     private static readonly string[] NAMES = ["RISE OF LYRIC", "SHATTERED CRYSTAL", "FIRE & ICE"];
     private static readonly Color INK = new("0f2034"), GOLD = new("ffd452"), WHITE = Colors.White, MIST = new("d0e1ee");
     private static readonly Color[] ACCENTS = [new("57ffdc"), new("ecafff"), new("ffb050")];
-    private static readonly SystemFont BOLD = new() { FontNames = ["Arial Black", "Segoe UI"], FontWeight = 900, FontItalic = true };
-    private static readonly SystemFont TEXT = new() { FontNames = ["Bahnschrift", "Segoe UI", "DejaVu Sans"], FontWeight = 600 };
+    private static readonly string[] FALLBACKS = ["Barlow Semi Condensed", "Bahnschrift", "Segoe UI", "DejaVu Sans"];
+    private static readonly Font BOLD = _Font(true), TEXT = _Font(false);
+
+    private static Font _Font(bool heavy)
+    {
+        const string ROOT = "res://Generated/Fonts/BarlowSemiCondensed-";
+        const string HEADING = "ExtraBoldItalic.ttf", BODY = "SemiBold.ttf";
+        const int EXTRA_BOLD = 800, SEMI_BOLD = 600;
+        var path = ROOT + (heavy ? HEADING : BODY);
+        if (ResourceLoader.Exists(path))
+            return GD.Load<FontFile>(path);
+
+        return new SystemFont
+        {
+            FontNames = FALLBACKS,
+            FontWeight = heavy ? EXTRA_BOLD : SEMI_BOLD, FontItalic = heavy
+        };
+    }
 
     public override void _Draw()
     {

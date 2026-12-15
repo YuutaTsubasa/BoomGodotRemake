@@ -17,6 +17,11 @@ to a Godot .NET executable with `-Godot`.
 ./Start.ps1 -NoMedia
 ```
 
+The launcher downloads Barlow Semi Condensed SemiBold and ExtraBold Italic
+from a pinned Google Fonts revision on first use, including the SIL Open
+Font License. It verifies each SHA-256 in `Assets/Fonts/` before use.
+Without a network connection the launcher can use installed fonts.
+
 The script prepares local assets before launching Godot. Smoke mode runs
 the three menu paths headlessly with disposable save slots. NoMedia skips
 conversion and shows animated landscapes in the game. All modes use dummy

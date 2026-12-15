@@ -1,0 +1,9 @@
+{
+  "source": "https://raw.githubusercontent.com/google/fonts/{0}/ofl/barlowsemicondensed/",
+  "revision": "a04e6ec99c9aed70c07bcefd8ef4de8b17673cdc",
+  "files": {
+    "OFL.txt": "186D750EB496A4C17A76385F82BE6AEA2AC1CF2DE074A811D63786CF374EA73F",
+    "BarlowSemiCondensed-SemiBold.ttf": "BD299F4BC5B44D30BE8D42E9BAD3A5DF7D66AF1CD55D0ED72A8B8916360A1424",
+    "BarlowSemiCondensed-ExtraBoldItalic.ttf": "B9F5C879FA952B2B5356200A079B3F600F53D273C4DBC088585678D6C7456AE7"
+  }
+}
