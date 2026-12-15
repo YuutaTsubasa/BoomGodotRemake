@@ -34,11 +34,20 @@ retains its last deleted snapshot as a local `.deleted` backup.
 ## First stages
 
 Shattered Crystal runs from the Coast/Beach01 spawn to the teleporter.
-Fire & Ice follows Kodiak01 Zone A to the crater. These are guided 2.5D
-routes. The importer samples the main collision layer, uses checkpoint
-heights to choose a continuous path, and smooths large ledges. Floor
-transitions are assisted. Alternate planes and the Zone B challenge are
-outside this run. Scenery can obscure the character on some bends.
+On the main plane, footsteps follow the collision segments and walking
+stops at vertical faces. Jump to reach the first stone platform. Holding
+Shift against a wall assists the climb with an upward launch. Crumbling
+platforms support the player but stay in place. The camera looks straight
+at the player with an off-center projection for the view ahead. Some pots
+and foliage sit behind the walking lane to keep the feet visible.
+
+New saves retain the player's vertical position, including mid-jump.
+Older saves use the nearest surface to the former guided route. The
+guide also preserves the map overview and collectible indices.
+
+Fire & Ice follows Kodiak01 Zone A to the crater. It still uses a guided
+2.5D path with smoothed ledges. Alternate planes and the Zone B challenge
+are outside this run. Scenery can obscure the character on some bends.
 
 Use Left/Right to run, Space to jump or double jump, and hold Shift to
 dash through enemies, boxes and crystals. In Fire & Ice press X to
