@@ -23,7 +23,7 @@ conversion and shows animated landscapes in the game. All modes use dummy
 audio for now. Previews loop independently, including when off screen.
 
 Use Left/Right to choose a game, Enter to open its start screen and Enter
-again to select a slot. Confirm to open the stage map. Click a panel or slot to open it
+again to select a slot. Confirm to start or resume. Click a panel or slot to open it
 directly. Esc or right-click goes back. During play it saves to the active
 slot and returns to the library. Closing the window while playing saves too.
 Open the same game and slot to resume. Saves live in `user://slots`.
@@ -63,7 +63,7 @@ The first visit builds a local Godot model cache and can pause briefly.
 The stage reader falls back to a short practice course without stage data.
 -NoMedia uses isolated saves
 in `user://practice`. Existing v1 test-track files are backed up as .v1 on
-read and start on the new map. v2 saves include phase, checkpoint, motion,
+read and start at the intro. v2 saves include phase, checkpoint, motion,
 element, collected objects, timer, best time and clear status. Use --trial
 when running Godot directly to test with disposable slots.
 
@@ -71,11 +71,10 @@ Smoke tests use the same movement reducer as live play and verify the
 clear marker after reopening each slot. Import-dependent MSTest cases
 are skipped when the corresponding local stage is missing.
 
-Each new file opens a one-destination island map. Enter starts the opening
-movie, then the mission card and gameplay. Enter also skips individual
-cinematics. Clear the course to see the ending, review your rings, then
-return to the map for a replay. Leaving during a film restarts that film
-on resume. A missing cinematic falls back to a timed mission card.
+A new file starts the opening movie and enters the first stage directly.
+Press Enter to skip a film. Missing intro or mid-stage footage is skipped
+automatically. Leaving during a movie restarts the same clip on resume.
+The map becomes available after the results screen for replay.
 
 ## Stage conversion
 

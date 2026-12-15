@@ -9,27 +9,37 @@ public sealed class EpisodeTests
     private static readonly Session SLOTS = Session.INITIAL.Accept().Accept();
 
     [TestMethod]
-    public void EveryGameVisitsMapMovieBriefingAndPlay()
+    public void EveryNewFilePlaysTheIntroThenEntersTheStage()
     {
         Array.ForEach(Enum.GetValues<Title>(), game =>
         {
-            var map = (SLOTS with { Game = game }).Accept();
-            Assert.AreEqual(Page.Map, map.Page);
-            Assert.AreEqual(Page.Movie, map.Accept().Page);
-            Assert.AreEqual(Page.Briefing, map.Accept().Accept().Page);
-            var stage = map.Accept().Accept().Accept();
+            var movie = (SLOTS with { Game = game }).Accept();
+            Assert.AreEqual(Page.Movie, movie.Page);
+            Assert.AreEqual(Page.Movie, movie.Run.Phase);
+            var stage = movie.Accept();
             Assert.AreEqual(Page.Playing, stage.Page);
             Assert.AreEqual(stage, stage.Accept());
         });
     }
 
     [TestMethod]
+    public void OldEntryPagesResumeWithoutASecondPrompt()
+    {
+        var map = SLOTS.Accept(Run.NEW with { Phase = Page.Map });
+        Assert.AreEqual(Page.Movie, map.Page);
+        var briefing = SLOTS.Accept(Run.NEW with { Phase = Page.Briefing, Cleared = true, Best = ONE });
+        Assert.AreEqual(Page.Playing, briefing.Page);
+        Assert.AreEqual(Page.Playing, briefing.Run.Phase);
+        Assert.AreEqual(ONE, briefing.Run.Best);
+    }
+
+    [TestMethod]
     public void EachEpisodePageRestoresThroughTheSlot()
     {
         var storage = new Saves(Directory.CreateTempSubdirectory().FullName);
-        Array.ForEach(new[] { Page.Map, Page.Movie, Page.Briefing, Page.Playing, Page.Chase, Page.Encounter, Page.Outro, Page.Results }, phase =>
+        Array.ForEach(new[] { Page.Map, Page.Movie, Page.Playing, Page.Chase, Page.Encounter, Page.Outro, Page.Results }, phase =>
         {
-            var run = Run.NEW with { Phase = phase, Cleared = phase is Page.Outro or Page.Results };
+            var run = Run.NEW with { Phase = phase, Cleared = phase is Page.Map or Page.Outro or Page.Results };
             storage.Write(SLOTS.Key, run);
             var resumed = SLOTS.Accept(storage.Read(SLOTS.Key));
             Assert.AreEqual(phase, resumed.Page);
@@ -45,7 +55,8 @@ public sealed class EpisodeTests
         Assert.AreEqual(Page.Results, results.Page);
         var map = results.Accept();
         Assert.AreEqual(Page.Map, map.Page);
-        var replay = map.Accept().Accept().Accept();
+        var replay = map.Accept().Accept();
+        Assert.AreEqual(Page.Playing, replay.Page);
         Assert.AreEqual(ZERO, replay.Run.Rings);
         Assert.IsTrue(replay.Run.Cleared);
     }
