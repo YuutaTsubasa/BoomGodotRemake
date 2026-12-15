@@ -130,6 +130,14 @@ dotnet run --project Pipeline
 ./Prepare-Stages.ps1
 ```
 
+The SC hero recipe selects the player geometry, two diffuse maps and nine
+animation clips in the Beach01 archive. During stage preparation the importer
+resolves each submesh's local joint palette, reconstructs the bind frames from
+the stored X and Z axes, and exports a skinned GLB with embedded PNGs. The
+intermediate archive and texture recipes stay under `private/stages`. Run
+`dotnet run --project Tests` after stage preparation to exercise the local rig
+checks. Without the archive those checks are skipped.
+
 Place your own decrypted US 3DS images in `__ROMs__/` using the filenames in
 `Assets/*.asset.json`. Missing sources are skipped. Existing outputs remain
 available if you later move a source. A mismatched byte range stops the build.

@@ -35,6 +35,24 @@ function Convert-LocalStage {
     $id = $Recipe.source
     $link = "$base/assets/links/$id.asset.json"
     switch ($Recipe.action) {
+        'cook-sc-hero' {
+            $archive = "$cache/sc-beach.asan"
+            & $export -Arguments @($cli, 'read-cci', $Rom, $id) -Destination $archive
+            $images = @()
+            foreach ($texture in $Recipe.textures) {
+                $name = "sc.hero.$($images.Count)"
+                $file = "$cache/$name.asset.json"
+                @{
+                    version = 1; game = 'sc'; kind = 'texture'; format = 'png'
+                    id = $name; source = $id; parameters = @{ selector = $texture }
+                } | ConvertTo-Json | Set-Content -Encoding ascii -LiteralPath $file
+                dotnet $cli import-cci $Rom $file $cache
+                if ($LASTEXITCODE) { throw "Cannot import $texture." }
+                $images += "$cache/$name.png"
+            }
+            dotnet run --project Pipeline -- --sc-hero $Reference $archive $Destination @images
+            if ($LASTEXITCODE) { throw "Cannot build the SC character." }
+        }
         'import-cci' {
             dotnet $cli import-cci $Rom $link $cache
             if ($LASTEXITCODE) { throw "Cannot import $id." }
@@ -88,6 +106,10 @@ foreach ($file in Get-ChildItem Assets/Stages/*.asset.json) {
     $key = "$revision-$((Get-FileHash $file.FullName).Hash)-$($rom.Length)-$($rom.LastWriteTimeUtc.Ticks)"
     if ($recipe.action -in 'title-camera','title-overlay') {
         $key += "-$((Get-FileHash 'Pipeline/TitleArchive.cs').Hash)"
+    }
+    if ($recipe.action -eq 'cook-sc-hero') {
+        $sources = Get-Item Pipeline/Crystal*.cs,Pipeline/TitleArchive.cs,Pipeline/Program.cs,Prepare-Stages.ps1
+        $key += '-' + (($sources | Sort-Object FullName | Get-FileHash).Hash -join '-')
     }
     if ((Test-Path $output) -and (Test-Path $stamp) -and
         (Get-Content -LiteralPath $stamp) -eq "$key-$((Get-FileHash $output).Hash)") { continue }
