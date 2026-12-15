@@ -14,6 +14,7 @@ public sealed class Coast
     private const float EPSILON = .002f, CLEARANCE = 2.5f;
     private readonly float _radius, _body, _snap, _terminal, _bottom;
     private readonly ILookup<int, CoastEdge> _floors, _walls;
+    internal float Left { get; }
     internal IReadOnlyList<CoastEdge> Surfaces { get; }
 
     public Coast(CoastEdge[] edges, float radius, float body, float snap, float walkable, float terminal)
@@ -25,6 +26,7 @@ public sealed class Coast
         _bottom = edges.Min(edge => Math.Min(edge.A.Y, edge.B.Y)) - body;
         var floors = edges.Where(e => e.Up > walkable && e.A.X < e.B.X).ToArray();
         var walls = edges.Where(e => Math.Abs(e.A.X - e.B.X) < EPSILON && e.A.Y != e.B.Y).ToArray();
+        Left = floors.Min(e => e.A.X);
         _floors = _Index(floors);
         _walls = _Index(walls);
         bool MeetsFloor(Vector2 p) => _Heights(p.X).Any(y => Math.Abs(p.Y - y) <= EPSILON);

@@ -98,6 +98,60 @@ public sealed class CoastTests
         Assert.AreEqual((float)ZERO, restored.Height);
     }
 
+    [TestMethod]
+    public void BeachHasFourCollectibleRingsOnThePlatformLeftOfSpawn()
+    {
+        const int COUNT = 4, WALK_LEFT = 90, CROSS = 50;
+        var beach = _Beach();
+        var step = _Walk(beach, Run.NEW, WALK_LEFT, -RIGHT);
+        Assert.IsLessThan((float)ZERO, step.X);
+        var launch = beach.Step(step, new(-RIGHT, true));
+        var platform = _Walk(beach, launch, CROSS, -RIGHT);
+        var landed = _Walk(beach, platform, FALL, ZERO);
+        var left = _Walk(beach, landed, CLIMB);
+        Assert.AreEqual(COUNT, left.Rings);
+        var saves = new Saves(Directory.CreateTempSubdirectory().FullName);
+        var key = new SaveKey(Title.ShatteredCrystal, ZERO);
+        saves.Write(key, left);
+        var resumed = saves.Read(key)!.Value;
+        Assert.AreEqual(left, resumed);
+        Assert.AreEqual(COUNT, _Walk(beach, resumed, CLIMB, -RIGHT).Rings);
+    }
+
+    [TestMethod]
+    public void BeachKeepsTheOldLedgerAndAddsEveryMainPlaneRingBeforeTheExit()
+    {
+        const int COUNT = 276, LEGACY = 83;
+        var beach = _Beach();
+        var rings = beach.Objects.Where(item => item.Kind == Item.Ring).ToArray();
+        Assert.AreEqual(COUNT, rings.Length);
+        Assert.AreEqual(COUNT, rings.Select(item => item.Name).Distinct().Count());
+        Assert.IsTrue(rings.Take(LEGACY).All(item => item.X >= ZERO));
+        Array.ForEach(rings, ring =>
+        {
+            var y = beach.Position(ring.X).Y + ring.Height;
+            var run = Run.NEW with { X = ring.X, FootY = y, Height = ONE };
+            var collected = beach.Step(run, new(ZERO, false));
+            var index = Array.IndexOf(beach.Objects.ToArray(), ring);
+            Assert.IsTrue(collected.Taken(index), ring.Name);
+        });
+    }
+
+    [TestMethod]
+    public void RingPickupUsesItsOwnBoundsAndRejectsTheLowerFloor()
+    {
+        const float AIR = 8, HIGH = 11, CENTER = 10, OFFSET = 2;
+        var area = new PickupArea(new(EDGE - OFFSET, AIR), new(EDGE + OFFSET, HIGH));
+        var marker = new Marker(Item.Ring, EDGE, CENTER, nameof(Item.Ring), Pickup: area);
+        var track = new Course([Vector3.Zero, Vector3.UnitX * END], [marker]);
+        var below = track.Step(Run.NEW with { X = EDGE }, new(ZERO, false));
+        Assert.AreEqual(ZERO, below.Rings);
+        var jumping = below with { X = EDGE - OFFSET, Height = AIR + ONE };
+        var captured = track.Step(jumping, new(ZERO, false));
+        Assert.AreEqual(ONE, captured.Rings);
+        Assert.AreEqual(ONE, track.Step(captured, new(ZERO, false)).Rings);
+    }
+
     private static Course _Beach()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, ROOT);

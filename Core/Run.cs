@@ -14,7 +14,7 @@ public readonly record struct Run(float X, float Height, float Velocity, int Rin
     private bool _Vertical => Height is >= ZERO and <= MAX_HEIGHT && Velocity is >= -LIMIT and <= LIMIT
         && (FootY == null || FootY is >= -MAX_LENGTH and <= MAX_LENGTH);
 
-    public bool Valid => Phase is >= Page.Map and <= Page.Encounter && X is >= ZERO and <= MAX_LENGTH
+    public bool Valid => Phase is >= Page.Map and <= Page.Encounter && X is >= -MAX_LENGTH and <= MAX_LENGTH
         && _Vertical
         && Rings is >= ZERO and <= MAX_ITEMS && Checkpoint is >= ZERO and <= MAX_LENGTH
         && Ticks is >= ZERO and <= MAX_TIME && Best is >= ZERO and <= MAX_TIME

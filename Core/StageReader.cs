@@ -50,7 +50,7 @@ public static class StageReader
         using var level = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, BEACH)));
         var root = level.RootElement;
         var edges = _Coast(root);
-        return _Build(actors, _Point(root.GetProperty(SPAWN)), TELEPORT, edges, _Surfaces(root, actors, edges));
+        return _Build(actors, _Point(root.GetProperty(SPAWN)), TELEPORT, edges, _Surfaces(root, actors, edges), _Pickups(root));
     }
 
     private static Actor[] _Actors(string file)
@@ -98,6 +98,18 @@ public static class StageReader
             body.GetProperty(WALK).GetSingle(), root.GetProperty(TUNING).GetProperty(TERMINAL).GetSingle());
     }
 
+    private static Dictionary<string, PickupArea> _Pickups(JsonElement root)
+    {
+        const string NAMES = "pickupNodes", PICKUPS = "pickups", MIN = "min", MAX = "max";
+        var names = root.GetProperty(NAMES);
+        var boxes = root.GetProperty(PICKUPS);
+        if (names.GetArrayLength() != boxes.GetArrayLength())
+            throw new InvalidDataException("Mismatched Beach01 pickup names and bounds.");
+
+        return names.EnumerateArray().Zip(boxes.EnumerateArray()).ToDictionary(pair => pair.First.GetString()!,
+            pair => new PickupArea(_Point(pair.Second.GetProperty(MIN)), _Point(pair.Second.GetProperty(MAX))));
+    }
+
     private static Vector2 _Spawn(string path)
     {
         const int OFFSET = 36, FIELD = sizeof(float);
@@ -133,7 +145,8 @@ public static class StageReader
         }).ToArray();
     }
 
-    private static Course _Build(Actor[] actors, Vector2 start, string goal, CoastEdge[] edges, Coast? coast = null)
+    private static Course _Build(Actor[] actors, Vector2 start, string goal, CoastEdge[] edges, Coast? coast = null,
+        Dictionary<string, PickupArea>? pickups = null)
     {
         const float MAX = 5000;
         var end = actors.Single(a => a.Name.StartsWith(goal, StringComparison.Ordinal)).Point;
@@ -146,11 +159,20 @@ public static class StageReader
         var path = _Trace(start, end, edges, posts, count);
         _Bridge(path);
         var track = new Course(path, []);
-        var items = actors.Where(a => a.Kind != null && a.Point.X >= start.X && a.Point.X <= end.X)
-            .Select(a => new Marker(a.Kind!.Value, a.Point.X - start.X,
-                a.Kind == Item.Crystal ? ONE : a.Point.Y - track.Position(a.Point.X - start.X).Y, a.Name))
-            .Where(m => m.Kind == Item.Post || Math.Abs(m.Height) <= REACH).ToArray();
+        var items = _Markers(actors, track, start.X, end.X, pickups);
         return new Course(path, items, coast: coast);
+    }
+
+    private static Marker[] _Markers(Actor[] actors, Course guide, float start, float end,
+        Dictionary<string, PickupArea>? pickups)
+    {
+        var all = actors.Where(a => a.Kind != null && a.Point.X <= end && (a.Point.X >= start || a.Kind == Item.Ring))
+            .Select(a => new Marker(a.Kind!.Value, a.Point.X - start,
+                a.Kind == Item.Crystal ? ONE : a.Point.Y - guide.Position(a.Point.X - start).Y, a.Name,
+                Pickup: a.Kind == Item.Ring ? pickups?[a.Name] : null)).ToArray();
+        var legacy = all.Where(m => m.X >= ZERO && (m.Kind == Item.Post || Math.Abs(m.Height) <= REACH)).ToArray();
+        var extra = all.Where(m => m.Pickup != null && (m.X < ZERO || Math.Abs(m.Height) > REACH));
+        return [.. legacy, .. extra];
     }
 
     private static void _Bridge(Vector3[] path)

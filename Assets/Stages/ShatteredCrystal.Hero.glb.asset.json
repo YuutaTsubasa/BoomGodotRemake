@@ -1,0 +1,22 @@
+{
+  "game": "ShatteredCrystal",
+  "action": "cook-sc-hero",
+  "source": "/Levels/Coast/Beach01/All_Combined.asan.cooked",
+  "output": "ShatteredCrystal.Hero.glb",
+  "geometry": "STATIC_Sonic",
+  "textures": [
+    "SonicMain1_C.tga",
+    "SonicEye1_C.tga"
+  ],
+  "clips": [
+    "Idle_A",
+    "Run",
+    "Sprint",
+    "Jump",
+    "Jump_Double",
+    "Jump_Fall_Loop",
+    "Jump_Land",
+    "Land_Run",
+    "Land_Sprint"
+  ]
+}

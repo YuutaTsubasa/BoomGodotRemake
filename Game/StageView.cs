@@ -16,6 +16,7 @@ internal sealed partial class StageView
     private readonly Course _course;
     private readonly bool _coast;
     private Vector3 _center;
+    private float _look = LOOK;
     private int _tick;
     private bool _stopped;
     private string? _collected;
@@ -31,7 +32,7 @@ internal sealed partial class StageView
             _ClearLane(scene);
 
         var path = Path.Combine(folder, HERO);
-        _hero = File.Exists(path) ? StageModel.Load(path, true) : _Ball();
+        _hero = File.Exists(path) ? _LoadHero(path) : _Ball();
         _hero.Scale = Vector3.One * SCALE;
         _animator = _hero.FindChildren(ANY, ANIMATOR, true, false).OfType<AnimationPlayer>().FirstOrDefault();
         _items = course.FreeSide ? _Tomb(scene, folder) : _Actors(scene);
@@ -47,6 +48,33 @@ internal sealed partial class StageView
         _root.AddChild(_hero);
         parent.AddChild(_root);
         _camera.MakeCurrent();
+    }
+
+    private static Node3D _LoadHero(string path)
+    {
+        const string MESH = "MeshInstance3D", PATH = "res://HeroEyes.gdshader";
+        const string LEFT = "Sonic/Sonic/0", RIGHT = "Sonic/Sonic/1";
+        const string CENTER = "center_x";
+        const float LEFT_CENTER = .55f, RIGHT_CENTER = .45f;
+        var hero = StageModel.Load(path, true);
+        var shader = GD.Load<Shader>(PATH);
+        ShaderMaterial Eye(float center)
+        {
+            var material = new ShaderMaterial { Shader = shader };
+            material.SetShaderParameter(CENTER, center);
+            return material;
+        }
+
+        var left = Eye(LEFT_CENTER);
+        var right = Eye(RIGHT_CENTER);
+        var meshes = hero.FindChildren(ANY, MESH, true, false).OfType<MeshInstance3D>();
+        Array.ForEach(meshes.ToArray(), mesh =>
+        {
+            var surfaces = Enumerable.Range(ZERO, mesh.Mesh.GetSurfaceCount());
+            Array.ForEach(surfaces.Where(i => mesh.GetActiveMaterial(i)?.ResourceName is LEFT or RIGHT).ToArray(),
+                i => mesh.SetSurfaceOverrideMaterial(i, mesh.GetActiveMaterial(i).ResourceName == LEFT ? left : right));
+        });
+        return hero;
     }
 
     private static void _ClearLane(Node3D scene)
@@ -120,9 +148,13 @@ internal sealed partial class StageView
         }
 
         _hero.Position = new(feet.X, feet.Y, feet.Z);
-        _hero.Rotation = Vector3.Up * (run.FacingLeft ? Mathf.Pi / TWO : -Mathf.Pi / TWO);
+        const float TURN = .24f;
+        var profile = Mathf.Pi / TWO + (_coast ? TURN : ZERO);
+        _hero.Rotation = Vector3.Up * (run.FacingLeft ? profile : -profile);
         var lift = _coast ? Math.Min(run.Height / TWO, UP) : run.Height / TWO;
-        var target = _hero.Position + new Vector3(LOOK, UP - lift, Z);
+        var ahead = _coast && run.FacingLeft ? -LOOK : LOOK;
+        _look = _first ? ahead : Mathf.Lerp(_look, ahead, FOLLOW);
+        var target = _hero.Position + new Vector3(_look, UP - lift, Z);
         const float CLOSE = 14, LIMIT = 2, MAX_LAG = 2;
         _camera.Near = CLOSE;
         var center = _first ? target : _center.Lerp(target, FOLLOW);

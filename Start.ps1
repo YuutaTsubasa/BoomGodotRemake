@@ -28,6 +28,7 @@ try {
     if (!(Test-Path -LiteralPath $Godot -PathType Leaf)) {
         throw 'Pass -Godot with a path to the Godot 4.8 .NET executable.'
     }
+    & ./Pipeline/Prepare-Fonts.ps1
     if (!$NoMedia) {
         Invoke-BoomStep dotnet @('run', '--project', 'Pipeline')
         & ./Prepare-Stages.ps1

@@ -17,6 +17,11 @@ to a Godot .NET executable with `-Godot`.
 ./Start.ps1 -NoMedia
 ```
 
+The launcher downloads Barlow Semi Condensed SemiBold and ExtraBold Italic
+from a pinned Google Fonts revision on first use, including the SIL Open
+Font License. It verifies each SHA-256 in `Assets/Fonts/` before use.
+Without a network connection the launcher can use installed fonts.
+
 The script prepares local assets before launching Godot. Smoke mode runs
 the three menu paths headlessly with disposable save slots. NoMedia skips
 conversion and shows animated landscapes in the game. All modes use dummy
@@ -45,7 +50,10 @@ Rise of Lyric uses an overhead view with the road ahead pointing up.
 
 ## First stages
 
-Shattered Crystal runs from the Coast/Beach01 spawn to the teleporter.
+Shattered Crystal (SC) starts in Coast/Beach01 (SC-1). The teleporter
+ends the current route. You can also turn left at spawn and jump onto
+the platform with four rings. Ring collection uses the level's pickup
+bounds. New ring entries follow the old save indices.
 On the main plane, footsteps follow the collision segments and walking
 stops at vertical faces. Jump to reach the first stone platform. Holding
 Shift against a wall assists the climb with an upward launch. Crumbling
@@ -67,7 +75,9 @@ melt ice or freeze mist when prompted. Gamepad A jumps, X dashes and
 Y toggles elements. Spikes consume rings or send you back to the last
 post. SC crystal boxes are moved onto the main path. Enemy encounters
 use simplified contact rules. The animated hero comes from the local
-Wii U source. A blue ball substitutes if that source is absent.
+Wii U source. A Godot shader draws the missing irises and pupils on the
+two eye surfaces. SC turns the character slightly toward the camera in
+side view. A blue ball substitutes if the Wii U source is absent.
 
 Rise of Lyric uses a third-person chase camera. Hold Up to advance,
 Down to reverse and Left/Right to steer. Shift dashes through guards.
@@ -119,6 +129,14 @@ dotnet run --project Tests
 dotnet run --project Pipeline
 ./Prepare-Stages.ps1
 ```
+
+The SC hero recipe selects the player geometry, two diffuse maps and nine
+animation clips in the Beach01 archive. During stage preparation the importer
+resolves each submesh's local joint palette, reconstructs the bind frames from
+the stored X and Z axes, and exports a skinned GLB with embedded PNGs. The
+intermediate archive and texture recipes stay under `private/stages`. Run
+`dotnet run --project Tests` after stage preparation to exercise the local rig
+checks. Without the archive those checks are skipped.
 
 Place your own decrypted US 3DS images in `__ROMs__/` using the filenames in
 `Assets/*.asset.json`. Missing sources are skipped. Existing outputs remain

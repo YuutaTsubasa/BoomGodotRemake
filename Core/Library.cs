@@ -19,7 +19,7 @@ public sealed class Library(Saves saves, Func<Title, Course>? load = null)
         if (Current.Page == Page.Slots && load != null)
             Track = load(Current.Game);
 
-        if (snapshot is { } run && (run.X > Track.Length || run.Checkpoint > Track.Length))
+        if (snapshot is { } run && (run.X < Track.Minimum || run.X > Track.Length || run.Checkpoint > Track.Length))
             throw new InvalidDataException("Saved position is outside this course.");
 
         _Publish(Current.Accept(snapshot));
