@@ -11,21 +11,23 @@ public partial class Main
     private static readonly Color INK = new("0f2034"), GOLD = new("ffd452"), WHITE = Colors.White, MIST = new("d0e1ee");
     private static readonly Color[] ACCENTS = [new("57ffdc"), new("ecafff"), new("ffb050")];
     private static readonly string[] FALLBACKS = ["Barlow Semi Condensed", "Bahnschrift", "Segoe UI", "DejaVu Sans"];
-    private static readonly Font BOLD = _Font(true), TEXT = _Font(false);
+    private const int EXTRA_BOLD = 800, SEMI_BOLD = 600;
+    private const string HEADING_FACE = "ExtraBoldItalic.ttf", STAT_FACE = "ExtraBold.ttf", BODY_FACE = "SemiBold.ttf";
+    private static readonly Font HEADING = _Font(HEADING_FACE, EXTRA_BOLD, italic: true);
+    private static readonly Font STAT_FONT = _Font(STAT_FACE, EXTRA_BOLD);
+    private static readonly Font TEXT = _Font(BODY_FACE, SEMI_BOLD);
 
-    private static Font _Font(bool heavy)
+    private static Font _Font(string face, int weight, bool italic = false)
     {
         const string ROOT = "res://Generated/Fonts/BarlowSemiCondensed-";
-        const string HEADING = "ExtraBoldItalic.ttf", BODY = "SemiBold.ttf";
-        const int EXTRA_BOLD = 800, SEMI_BOLD = 600;
-        var path = ROOT + (heavy ? HEADING : BODY);
+        var path = ROOT + face;
         if (ResourceLoader.Exists(path))
             return GD.Load<FontFile>(path);
 
         return new SystemFont
         {
             FontNames = FALLBACKS,
-            FontWeight = heavy ? EXTRA_BOLD : SEMI_BOLD, FontItalic = heavy
+            FontWeight = weight, FontItalic = italic
         };
     }
 
@@ -67,11 +69,11 @@ public partial class Main
     }
 
     private void _Label(string caption, float x, float y, int size, Color color, bool bold = false) =>
-        DrawString(bold ? BOLD : TEXT, new(x, y), caption, HorizontalAlignment.Left, FULL, size, color);
+        DrawString(bold ? HEADING : TEXT, new(x, y), caption, HorizontalAlignment.Left, FULL, size, color);
 
     private void _Centered(string caption, float x, float y, int size, Color color, bool bold = false)
     {
-        var font = bold ? BOLD : TEXT;
+        var font = bold ? HEADING : TEXT;
         var width = font.GetStringSize(caption, fontSize: size).X;
         _Label(caption, x - width * HALF, y, size, color, bold);
     }

@@ -4,7 +4,7 @@ $root = Join-Path $PSScriptRoot '..'
 $spec = Get-Content -LiteralPath "$root/Assets/Fonts/BarlowSemiCondensed.asset.json" -Raw | ConvertFrom-Json
 $folder = "$root/Game/Generated/Fonts"
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
-foreach ($name in 'OFL.txt','BarlowSemiCondensed-SemiBold.ttf','BarlowSemiCondensed-ExtraBoldItalic.ttf') {
+foreach ($name in 'OFL.txt','BarlowSemiCondensed-SemiBold.ttf','BarlowSemiCondensed-ExtraBold.ttf','BarlowSemiCondensed-ExtraBoldItalic.ttf') {
     $path = Join-Path $folder $name
     if (!(Test-Path -LiteralPath $path)) {
         $url = ($spec.source -f $spec.revision) + $name

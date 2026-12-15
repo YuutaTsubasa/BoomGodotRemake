@@ -64,7 +64,7 @@ public partial class Main
     private void _Outlined(string text, Vector2 at, int size, Color color, bool heavy = false)
     {
         const int THIN = 4, THICK = 6;
-        var font = heavy ? BOLD : TEXT;
+        var font = heavy ? STAT_FONT : TEXT;
         DrawStringOutline(font, at, text, HorizontalAlignment.Left, FULL, size, heavy ? THICK : THIN, OUTLINE);
         DrawString(font, at, text, HorizontalAlignment.Left, FULL, size, color);
     }

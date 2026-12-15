@@ -17,8 +17,8 @@ to a Godot .NET executable with `-Godot`.
 ./Start.ps1 -NoMedia
 ```
 
-The launcher downloads Barlow Semi Condensed SemiBold and ExtraBold Italic
-from a pinned Google Fonts revision on first use, including the SIL Open
+The launcher downloads Barlow Semi Condensed in SemiBold, ExtraBold and
+ExtraBold Italic from a pinned Google Fonts revision, including the SIL Open
 Font License. It verifies each SHA-256 in `Assets/Fonts/` before use.
 Without a network connection the launcher can use installed fonts.
 
@@ -38,9 +38,9 @@ retains its last deleted snapshot as a local `.deleted` backup.
 
 ## In-game display
 
-The upper left shows elapsed time and held rings. Shattered Crystal also
-counts collected shards, and Fire & Ice shows broken crates and the
-active element. Totals come from objects on the playable route.
+The upper left uses upright ExtraBold for elapsed time, held rings and other stats.
+Shattered Crystal also counts collected shards. Fire & Ice shows broken crates
+and the active element. Totals come from objects on the playable route.
 
 The upper-right minimap follows the blue player arrow. Gold dots are
 rings, white flags are checkpoints and the gold flag is the goal.
