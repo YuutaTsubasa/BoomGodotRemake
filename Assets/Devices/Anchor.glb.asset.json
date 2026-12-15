@@ -1,4 +1,12 @@
 {
-  "source": "Anchor.glb",
+  "source": "/Levels/Coast/Beach01/All_Combined.asan.cooked",
+  "geometry": "STATIC_BungeeAnchor",
+  "textures": {
+    "main.png": "BungeeAnchorMain1_C.tga",
+    "glow.png": "BungeeAnchorGlow2_C.tga",
+    "glow4.png": "BungeeAnchorGlow4_C.tga",
+    "air.png": "BungeeAnchorAir1_C.tga"
+  },
+  "output": "Anchor.glb",
   "motionNode": "Pulse"
 }

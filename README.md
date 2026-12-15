@@ -120,27 +120,39 @@ The map becomes available after the results screen for replay.
 
 ## Optional SC device models
 
-Place either of your own static glTF 2.0 models in `private/devices/`.
+Each `Assets/Devices/*.asset.json` maps a Beach01 archive path and geometry
+name to a local static glTF 2.0 model. The pipeline treats `source` as a
+directory relative to `private/devices/`, dropping the leading slash.
+The directory name includes the archive suffix. Place your models in
+`private/devices/Levels/Coast/Beach01/All_Combined.asan.cooked/`.
+
+| Local model | GLB node | Output | Motion |
+| --- | --- | --- | --- |
+| `STATIC_BungeeAnchor.glb` | `Pulse` | `Anchor.glb` | Pulses around the local origin |
+| `STATIC_TailsFanA.glb` | `Rotor` | `Fan.glb` | Spins around local +Z |
+
 The scene origin stays at the existing level marker. Use Y up and face
 the camera along +Z. Keep the stationary housing outside the moving node.
-
-| Local file | Moving node | Motion |
-| --- | --- | --- |
-| `Anchor.glb` | `Pulse` | Pulses the selected part around its local origin |
-| `Fan.glb` | `Rotor` | Spins the blades around local +Z |
-
 Each moving node must appear once in the active scene. To bind another
-name, change `motionNode` in the matching `Assets/Devices/*.asset.json`.
-Use one embedded geometry buffer, with embedded images or PNG files next
-to the GLB. External PNG names may contain letters, digits, spaces, dots,
-underscores and hyphens. Subdirectories and network URLs are rejected.
+name, change `motionNode` in the matching recipe.
+
+Use one embedded geometry buffer. Images can be embedded or loaded from
+PNG files next to the GLB. The `textures` map translates image names in
+the GLB to texture identifiers. For example, a fan referencing `main.png`
+uses `TailsFanAMain1_C.png` next to the model. The `.tga` suffix in the
+recipe identifies the original texture. Supply a PNG with the same stem.
+Unmapped PNG names are read as written. Only referenced images are needed.
+External image names must be local filenames without subdirectories or URLs.
+
+If a named model is absent, the pipeline also checks `private/devices/Anchor.glb`
+or `private/devices/Fan.glb` with the original PNG filenames. If the selected
+model lacks a linked PNG, only that device returns to the procedural model.
 
 `Start.ps1` prepares both references before Godot starts. To refresh only
 the devices, run `dotnet run --project Pipeline -- --devices`. The output
-under `Game/Generated/Stages/Devices/` is disposable. If a GLB or a linked
-PNG is missing, the next run drops that device's cached output and uses
-the procedural model. Only the JSON references belong in Git. This path
-consumes local GLBs and does not extract device models from a ROM.
+under `Game/Generated/Stages/Devices/` is disposable. Missing inputs clear
+the affected cached output. Only the JSON references belong in Git. This
+step consumes local GLBs and PNGs and does not extract files from a ROM.
 
 ## Stage conversion
 

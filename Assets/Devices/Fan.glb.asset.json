@@ -1,4 +1,11 @@
 {
-  "source": "Fan.glb",
+  "source": "/Levels/Coast/Beach01/All_Combined.asan.cooked",
+  "geometry": "STATIC_TailsFanA",
+  "textures": {
+    "main.png": "TailsFanAMain1_C.tga",
+    "glow.png": "TailsFanAGlow1_C.tga",
+    "wind.png": "TailsFanAWind9_C.tga"
+  },
+  "output": "Fan.glb",
   "motionNode": "Rotor"
 }

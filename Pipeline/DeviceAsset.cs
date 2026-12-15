@@ -15,17 +15,10 @@ public static class DeviceAsset
 
     public static void Build(string reference, string inputFolder, string outputFolder)
     {
-        const string SUFFIX = ".asset.json", SOURCE = "source", MOTION = "motionNode", TEMP = ".tmp";
-        using var recipe = JsonDocument.Parse(File.ReadAllBytes(reference));
-        var source = recipe.RootElement.GetProperty(SOURCE).GetString();
-        var pivot = recipe.RootElement.GetProperty(MOTION).GetString();
-        if (source is not (DeviceMotion.ANCHOR or DeviceMotion.FAN) ||
-            Path.GetFileName(reference) != source + SUFFIX || string.IsNullOrWhiteSpace(pivot))
-            throw new InvalidDataException("Invalid device reference.");
-
-        var input = Path.Combine(inputFolder, source);
-        var output = Path.Combine(outputFolder, source);
-        var bytes = _ReadModel(input, inputFolder, pivot);
+        const string TEMP = ".tmp";
+        var recipe = DeviceRecipe.Load(reference);
+        var output = Path.Combine(outputFolder, recipe.Output ?? recipe.Source);
+        var bytes = recipe.Read(inputFolder);
         if (bytes == null)
         {
             if (File.Exists(output))
@@ -40,22 +33,6 @@ public static class DeviceAsset
         Directory.CreateDirectory(outputFolder);
         File.WriteAllBytes(output + TEMP, bytes);
         File.Move(output + TEMP, output, true);
-    }
-
-    private static byte[]? _ReadModel(string input, string folder, string pivot)
-    {
-        if (!File.Exists(input))
-            return null;
-
-        try
-        {
-            return Pack(File.ReadAllBytes(input), pivot, image => File.ReadAllBytes(Path.Combine(folder, image)));
-        }
-        catch (FileNotFoundException missing)
-        {
-            Console.WriteLine($"Skipping {input}. Missing {missing.FileName}.");
-            return null;
-        }
     }
 
     public static byte[] Pack(byte[] glb, string motionNode, Func<string, byte[]> readImage)
@@ -88,14 +65,19 @@ public static class DeviceAsset
         return _Write(JsonSerializer.SerializeToUtf8Bytes(json), glb.AsSpan(JSON_OFFSET + length));
     }
 
-    private static void _Embed(JsonNode? image, Func<string, byte[]> readImage)
+    internal static bool IsLocalPng(string name)
     {
         const string LOCAL_PNG = @"(?i)\A[A-Za-z0-9_][A-Za-z0-9_. -]*\.png\z";
+        return Regex.IsMatch(name, LOCAL_PNG, RegexOptions.CultureInvariant);
+    }
+
+    private static void _Embed(JsonNode? image, Func<string, byte[]> readImage)
+    {
         if (image?[URI]?.GetValue<string>() is not { } name || name.StartsWith(PNG_URI, StringComparison.Ordinal)
             || name.StartsWith(JPEG_URI, StringComparison.Ordinal))
             return;
 
-        if (!Regex.IsMatch(name, LOCAL_PNG, RegexOptions.CultureInvariant))
+        if (!IsLocalPng(name))
             throw new InvalidDataException("Use embedded textures or a local PNG filename.");
 
         var bytes = readImage(name);
