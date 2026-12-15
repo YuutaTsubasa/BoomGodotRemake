@@ -43,8 +43,11 @@ public static class StageReader
     public static Course Read(string folder, Title game)
     {
         var scene = Path.Combine(folder, game + EXTENSION);
-        if (!File.Exists(scene) || game == Title.RiseOfLyric)
+        if (!File.Exists(scene))
             return Course.Practice();
+
+        if (game == Title.RiseOfLyric)
+            return Tomb.Read(folder, scene);
 
         var actors = _Actors(scene);
         if (game == Title.FireAndIce)

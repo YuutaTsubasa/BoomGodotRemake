@@ -69,7 +69,7 @@ public partial class Main : Control
     {
         _toggle = false;
         _jump = false;
-        if (State.Page is not (Page.Playing or Page.Briefing or Page.Outro or Page.Results))
+        if (State.Page is not (Page.Playing or Page.Briefing or Page.Chase or Page.Encounter or Page.Outro or Page.Results))
         {
             _stage?.Close();
             _stage = null;
@@ -138,7 +138,10 @@ public partial class Main : Control
     {
         try
         {
-            _library.Tick(new Controls(Input.GetAxis(LEFT, RIGHT), _jump, Dash, _toggle));
+            const string DOWN = "ui_down", UP = "ui_up";
+            var horizontal = Input.GetAxis(LEFT, RIGHT);
+            var forward = _library.Track.FreeSide ? Input.GetAxis(DOWN, UP) : horizontal;
+            _library.Tick(new Controls(forward, _jump, Dash, _toggle, horizontal));
             _toggle = false;
         }
         catch (Exception error) when (_IsStorageError(error))

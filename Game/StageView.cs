@@ -3,7 +3,7 @@ using Godot;
 
 namespace Boom;
 
-internal sealed class StageView
+internal sealed partial class StageView
 {
     private const string HERO = "Hero.glb", ANY = "*", ANIMATOR = "AnimationPlayer";
     private const int ZERO = 0, ONE = 1, FLASH = 5, TWO = 2;
@@ -21,12 +21,12 @@ internal sealed class StageView
     public StageView(Node parent, Course course, Title title, string folder)
     {
         _course = course;
-        var scene = StageModel.Load(Path.Combine(folder, title + StageReader.EXTENSION));
+        var scene = StageModel.Load(Path.Combine(folder, title + StageReader.EXTENSION), course.FreeSide);
         var path = Path.Combine(folder, HERO);
         _hero = File.Exists(path) ? StageModel.Load(path, true) : _Ball();
         _hero.Scale = Vector3.One * SCALE;
         _animator = _hero.FindChildren(ANY, ANIMATOR, true, false).OfType<AnimationPlayer>().FirstOrDefault();
-        _items = _Actors(scene);
+        _items = course.FreeSide ? _Tomb(scene, folder) : _Actors(scene);
         _camera.Environment = new Godot.Environment
         {
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
@@ -75,13 +75,32 @@ internal sealed class StageView
     public void Display(Run run, bool dash)
     {
         var point = _Point(run.X);
-        _hero.Position = point + Vector3.Up * run.Height;
+        if (_course.FreeSide)
+            _Follow(run, point);
+        else
+            _Side(run, point);
+
         _hero.Visible = run.Guard / FLASH % TWO == ZERO;
-        _hero.Rotation = Vector3.Up * (run.FacingLeft ? Mathf.Pi / TWO : -Mathf.Pi / TWO);
-        var target = point + new Vector3(LOOK, UP + run.Height / TWO, Z);
-        _camera.Position = _first ? target : _camera.Position.Lerp(target, FOLLOW);
         _first = false;
         _Animate(run, dash);
+        _Collect(run);
+    }
+
+    private void _Side(Run run, Vector3 point)
+    {
+        _hero.Position = point + Vector3.Up * run.Height;
+        _hero.Rotation = Vector3.Up * (run.FacingLeft ? Mathf.Pi / TWO : -Mathf.Pi / TWO);
+        var target = point + new Vector3(LOOK, UP + run.Height / TWO, Z);
+        const float CLOSE = 14, LIMIT = 2, MAX_LAG = 2;
+        _camera.Near = CLOSE;
+        var center = _first ? target : _camera.Position.Lerp(target, FOLLOW);
+        center.X = Mathf.Clamp(center.X, target.X - MAX_LAG, target.X + MAX_LAG);
+        center.Y = Mathf.Clamp(center.Y, target.Y - LIMIT, target.Y + LIMIT);
+        _camera.Position = center;
+    }
+
+    private void _Collect(Run run)
+    {
         if (_collected == run.Collected)
             return;
 
@@ -102,10 +121,12 @@ internal sealed class StageView
     private void _Animate(Run run, bool dash)
     {
         const double BLEND = .09;
+        const string UP_KEY = "ui_up", DOWN_KEY = "ui_down";
         var clip = run switch
         {
             { Phase: Page.Outro or Page.Results } => StageModel.CLEAR,
             { Height: > ZERO } => StageModel.AIR,
+            _ when _course.FreeSide && (Input.IsActionPressed(UP_KEY) || Input.IsActionPressed(DOWN_KEY)) => dash ? StageModel.DASH : StageModel.RUN,
             _ when !Input.IsActionPressed(Main.LEFT) && !Input.IsActionPressed(Main.RIGHT) => StageModel.IDLE,
             _ when dash => StageModel.DASH,
             _ => StageModel.RUN

@@ -1,0 +1,6 @@
+{
+  "game": "RiseOfLyric",
+  "action": "cook-lyric-scene",
+  "source": "rol.scene.lyrics-tomb",
+  "output": "RiseOfLyric.glb"
+}

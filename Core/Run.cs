@@ -3,7 +3,7 @@ namespace Boom.Core;
 [method: System.Text.Json.Serialization.JsonConstructor]
 public readonly record struct Run(float X, float Height, float Velocity, int Rings, Page Phase = Page.Map, bool Cleared = false,
     int Ticks = Run.ZERO, float Checkpoint = Run.ZERO, int Guard = Run.ZERO, int Jumps = Run.ZERO, bool Fire = false,
-    string Collected = Run.EMPTY, int Shards = Run.ZERO, float Lane = Run.ZERO, int Best = Run.ZERO, bool FacingLeft = false)
+    string Collected = Run.EMPTY, int Shards = Run.ZERO, float Lane = Run.ZERO, int Best = Run.ZERO, bool FacingLeft = false, int Boost = Run.ZERO)
 {
     public const string EMPTY = ",";
     public const int ZERO = 0;
@@ -11,10 +11,11 @@ public readonly record struct Run(float X, float Height, float Velocity, int Rin
     private const int SIDE = 5, MAX_LEDGER = 50000, MAX_TIME = 2000000000;
     public static readonly Run NEW = new(ZERO, ZERO, ZERO, ZERO);
 
-    public bool Valid => Phase is >= Page.Map and <= Page.Results && X is >= ZERO and <= MAX_LENGTH
+    public bool Valid => Phase is >= Page.Map and <= Page.Encounter && X is >= ZERO and <= MAX_LENGTH
         && Height is >= ZERO and <= LIMIT && Velocity is >= -LIMIT and <= LIMIT
         && Rings is >= ZERO and <= MAX_ITEMS && Checkpoint is >= ZERO and <= MAX_LENGTH
         && Ticks is >= ZERO and <= MAX_TIME && Best is >= ZERO and <= MAX_TIME
+        && Boost is >= ZERO and <= Course.FPS
         && Guard is >= ZERO and <= LIMIT && Jumps is >= ZERO and <= MAX_JUMPS
         && Shards is >= ZERO and <= MAX_ITEMS && Lane is >= -SIDE and <= SIDE
         && Collected is { Length: > ZERO and <= MAX_LEDGER };

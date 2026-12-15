@@ -1,0 +1,6 @@
+{
+  "game": "RiseOfLyric",
+  "action": "cook-lyric-level-link",
+  "source": "rol.level.level01-lyricstomb",
+  "output": "RiseOfLyric.json"
+}

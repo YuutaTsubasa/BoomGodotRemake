@@ -72,6 +72,9 @@ public partial class Main
         const int INTERVAL = 54, LIMIT = 30000;
         Array.ForEach(Enumerable.Range(FIRST, LIMIT).ToArray(), tick =>
         {
+            if (State.Page is Page.Chase or Page.Encounter)
+                _Press(ACCEPT);
+
             if (State.Page != Page.Playing)
                 return;
 

@@ -93,7 +93,8 @@ vec3 shrine(vec2 uv) {
     vec2 right = vec2(.601+.743*(uv.x-.48),.17+.76*uv.y);
     vec4 stone = texture(decor,uv.x < .48 ? left : right);
     float leftMask = smoothstep(.632,.707,left.y) * smoothstep(.39,.406,left.x);
-    if (uv.x < .48) { stone.a *= 1.-leftMask; }
+    float rightMask = smoothstep(.66,.72,right.y) * (1.-smoothstep(.644,.67,right.x));
+    stone.a *= 1.-(uv.x < .48 ? leftMask : rightMask);
     vec3 base = mix(vec3(.01,.022,.23),stone.rgb*vec3(.84,1.26,1.96),stone.a);
     vec3 glow = vec3(.25,.42,1.)*(.13+beam*.36)*max(0.,1.-d);
     return base + glow + vec3(.78,.87,1.)*.025/(.009+d*d);

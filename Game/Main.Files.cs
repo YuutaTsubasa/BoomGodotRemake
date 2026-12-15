@@ -73,6 +73,7 @@ public partial class Main
 
     private void _Footer()
     {
+        const string STEER = "Arrows", RUN = "Run / steer";
         const string SHIFT = "Shift", DASH = "Dash", ELEMENT = "X", SWITCH = "Fire / Ice";
         const string SKIP = "Skip", MAP = "Map", REPLAY = "Replay", BEGIN = "Enter stage";
         (string Key, string Text)[] hints = State.Page switch
@@ -81,8 +82,10 @@ public partial class Main
             Page.Start => [(ENTER, START), (ESC, BACK_LABEL)],
             Page.ConfirmDelete => [(ENTER, CONFIRM), (ESC, CANCEL)],
             Page.Map => [(ENTER, State.Run.Cleared ? REPLAY : BEGIN), (ESC, SAVE)],
-            Page.Movie or Page.Outro or Page.Briefing => [(ENTER, SKIP), (ESC, SAVE)],
+            Page.Chase or Page.Encounter or Page.Movie or Page.Outro or Page.Briefing => [(ENTER, SKIP), (ESC, SAVE)],
             Page.Results => [(ENTER, MAP), (ESC, SAVE)],
+            Page.Playing when _library.Track.FreeSide =>
+                [(STEER, RUN), (SPACE, JUMP), (SHIFT, DASH), (ESC, SAVE)],
             Page.Playing when State.Game == Title.FireAndIce =>
                 [(ARROWS, MOVE), (SPACE, JUMP), (SHIFT, DASH), (ELEMENT, SWITCH), (ESC, SAVE)],
             Page.Playing => [(ARROWS, MOVE), (SPACE, JUMP), (SHIFT, DASH), (ESC, SAVE)],

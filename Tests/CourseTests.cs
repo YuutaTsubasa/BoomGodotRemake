@@ -46,6 +46,7 @@ public sealed class CourseTests
     [TestMethod]
     [DataRow(Title.ShatteredCrystal)]
     [DataRow(Title.FireAndIce)]
+    [DataRow(Title.RiseOfLyric)]
     public void ImportedRouteCanBeClearedWithPlayerActions(Title game)
     {
         const string MISSING = "Requires locally built game references.";
@@ -58,12 +59,55 @@ public sealed class CourseTests
         var course = StageReader.Read(folder, game);
         Assert.IsGreaterThan(MIN_DISTANCE, course.Length);
         Assert.IsTrue(course.Objects.Any(item => item.Kind == Item.Post));
+        if (game == Title.RiseOfLyric)
+        {
+            Assert.IsTrue(course.FreeSide);
+            Assert.IsTrue(course.Objects.Any(item => item.Kind == Item.Chase));
+            Assert.IsTrue(course.Objects.Any(item => item.Kind == Item.Encounter));
+            Assert.IsGreaterThan(ZERO, course.Step(Run.NEW, new(RIGHT, false, Side: RIGHT)).Lane);
+        }
+
         var run = Enumerable.Range(ZERO, BUDGET).Aggregate(Run.NEW, (state, tick) =>
             state.X >= course.Length ? state : course.Step(state,
                 new(RIGHT, tick % JUMP_PERIOD == ZERO, true, course.Blocked(state))));
         Assert.AreEqual(course.Length, run.X);
         Assert.IsGreaterThan(ZERO, run.Checkpoint);
         Assert.IsGreaterThan(ZERO, run.Rings);
+    }
+
+    [TestMethod]
+    public void MidStageFilmSuspendsPhysicsAndCannotFireTwice()
+    {
+        const float RESUME = 7;
+        var track = new Course(PATH, [new(Item.Chase, START, ZERO, WALL, Resume: RESUME)]);
+        var store = new Library(new Saves(Directory.CreateTempSubdirectory().FullName), _ => track);
+        const int ENTER = 6;
+        Array.ForEach(Enumerable.Range(ZERO, ENTER).ToArray(), _ => store.Accept());
+        Array.ForEach(Enumerable.Range(ZERO, TICKS).ToArray(), _ => store.Tick(RIGHT, false));
+        Assert.AreEqual(Page.Chase, store.Current.Page);
+        Assert.AreEqual(RESUME, store.Current.Run.X);
+        var saved = store.Current;
+        store.Back();
+        store.Accept();
+        store.Accept();
+        store.Accept();
+        Assert.AreEqual(saved, store.Current);
+        store.Accept();
+        Array.ForEach(Enumerable.Range(ZERO, TICKS).ToArray(), _ => store.Tick(-RIGHT, false));
+        Assert.AreEqual(Page.Playing, store.Current.Page);
+        Assert.AreEqual((float)ZERO, store.Current.Run.X);
+    }
+
+    [TestMethod]
+    public void OldMovementTestIsBackedUpBeforeStartingTheMap()
+    {
+        const string V1 = """{"Version":1,"Key":{"Game":0,"Slot":0},"Run":{"X":10,"Height":0,"Velocity":0,"Rings":0}}""";
+        const string BACKUP = ".v1";
+        var saves = new Saves(Directory.CreateTempSubdirectory().FullName);
+        var path = saves.PathFor(Session.INITIAL.Key);
+        File.WriteAllText(path, V1);
+        Assert.AreEqual(Run.NEW, saves.Read(Session.INITIAL.Key));
+        Assert.AreEqual(V1, File.ReadAllText(path + BACKUP));
     }
 
     private static Run _Travel(Course track, Run run, float speed) =>

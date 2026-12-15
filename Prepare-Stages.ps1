@@ -43,7 +43,11 @@ function Convert-LocalStage {
         'read-cci' {
             dotnet $cli read-cci $Rom $id > $Destination
         }
-        { $_ -in 'cook-lyric-hero','cook-lyric-level-link','cook-lyric-scene' } {
+        'cook-lyric-opening' {
+            $disc = [IO.Path]::ChangeExtension($Rom,'.disckey')
+            dotnet $cli $Recipe.action $link "$base/assets/cook/rol.opening-arena.json" $Rom $disc '__ROMs__/wiiu-common.key' > $Destination
+        }
+        { $_ -in 'cook-lyric-hero','cook-lyric-level-link','cook-lyric-scene','cook-lyric-character' } {
             $disc = [IO.Path]::ChangeExtension($Rom,'.disckey')
             dotnet $cli $Recipe.action $link $Rom $disc '__ROMs__/wiiu-common.key' > $Destination
         }

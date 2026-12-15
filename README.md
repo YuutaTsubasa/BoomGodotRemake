@@ -47,8 +47,20 @@ post. SC crystal boxes are moved onto the main path. Enemy encounters
 use simplified contact rules. The animated hero comes from the local
 Wii U source. A blue ball substitutes if that source is absent.
 
+Rise of Lyric uses a third-person chase camera. Hold Up to advance,
+Down to reverse and Left/Right to steer. Shift dashes through guards.
+Space jumps and a second press double jumps. The two opening roads use
+the original curve handles, boost locations and mid-run film triggers.
+The remainder of Lyric's Tomb connects ordered savepoints and acceleration
+rings to the level exit with an assisted bridge. Steer toward bonus ring
+chains and jump, dodge or dash past guards. This adaptation omits free
+exploration, party switching, full combat encounters and puzzle scripting.
+The camera cuts away nearby scenery. Some turns and transitions still
+show gaps or overlapping geometry. DDS materials use the top mip level.
+The first visit builds a local Godot model cache and can pause briefly.
+
 The stage reader falls back to a short practice course without stage data.
-For now Rise of Lyric also uses this course. -NoMedia uses isolated saves
+-NoMedia uses isolated saves
 in `user://practice`. Existing v1 test-track files are backed up as .v1 on
 read and start on the new map. v2 saves include phase, checkpoint, motion,
 element, collected objects, timer, best time and clear status. Use --trial
@@ -83,6 +95,7 @@ Run these commands from the repository root.
 ```powershell
 dotnet run --project Tests
 dotnet run --project Pipeline
+./Prepare-Stages.ps1
 ```
 
 Place your own decrypted US 3DS images in `__ROMs__/` using the filenames in
@@ -95,9 +108,9 @@ Delete the corresponding `.digest` file to force a fresh conversion.
 Each 3DS reference describes a MOFLEX stream by byte offset, length and SHA-256.
 The output filename is the reference name without `.asset.json`. The converter
 seeks in seconds, scales video by an integer factor (1–4) using `lanczos` or
-`neighbor`, and writes one PNG frame or a silent OGV loop. MP3 selects the
-first audio stream and ignores spatial settings. The 3DS references sample
-the two intro movies.
+`neighbor`, and writes one PNG frame or a silent OGV clip. MP3 selects the
+first audio stream and ignores spatial settings. The 3DS references include
+short previews and the full opening movies.
 
 ### Rise of Lyric
 
@@ -110,7 +123,8 @@ in `.tools/mobipeg/`. The ZIP SHA-256 is
 Use the normal FFmpeg on PATH for TGA and MOFLEX.
 
 The WUX references select two sections of the title background movie,
-TV boot art, logo parts and save cards. Sector numbers refer to the logical disc, and byte offsets refer to
+TV boot art, logo parts, save cards and the intro, chase, encounter and
+exit films for the first stage. Sector numbers refer to the logical disc, and byte offsets refer to
 the cluster payload excluding hash headers. The reader supports the
 specified edition's sector-aligned ticket and hashed content layout only.
 It checks the requested payload against the reference SHA-256 before
@@ -126,5 +140,5 @@ and before scaling. All atlas inputs use the same slice hash checks as video.
 
 Only reference JSON belongs in `Assets/`. Keep ROMs, keys, temporary data
 (`private/`) and converted media (`Game/Generated/`) local and out of CI.
-The tests use synthetic bytes and validate the checked-in recipes without ROMs.
+Unit tests use synthetic bytes. Integration tests use local conversions when available.
 All C# projects consume the supplied Boom.Analyzers via Directory.Build.props.

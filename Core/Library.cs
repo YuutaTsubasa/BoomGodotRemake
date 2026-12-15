@@ -43,7 +43,7 @@ public sealed class Library(Saves saves, Func<Title, Course>? load = null)
         var run = Track.Step(Current.Run, input);
         if (run.X < Track.Length)
         {
-            _Publish(Current with { Run = run });
+            _Publish(Current.Enter(run, run.Phase));
             return;
         }
 
