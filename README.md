@@ -50,7 +50,10 @@ Rise of Lyric uses an overhead view with the road ahead pointing up.
 
 ## First stages
 
-Shattered Crystal runs from the Coast/Beach01 spawn to the teleporter.
+Shattered Crystal (SC) starts in Coast/Beach01 (SC-1). The teleporter
+ends the current route. You can also turn left at spawn and jump onto
+the platform with four rings. Ring collection uses the level's pickup
+bounds. New ring entries follow the old save indices.
 On the main plane, footsteps follow the collision segments and walking
 stops at vertical faces. Jump to reach the first stone platform. Holding
 Shift against a wall assists the climb with an upward launch. Crumbling

@@ -98,7 +98,7 @@ internal sealed partial class Minimap : Control
         if (_course!.FreeSide)
             return new(WIDTH * HALF, HEIGHT - PAD);
 
-        var x = Math.Min(WIDTH * AHEAD, PAD + _run.X * _scale);
+        var x = Math.Min(WIDTH * AHEAD, PAD + (_run.X - _course.Minimum) * _scale);
         var goal = WIDTH - PAD - (_course.Length - _run.X) * _scale;
         var y = HEIGHT * GROUND - Math.Min(JUMP, _run.Height) * _scale;
         return new(Math.Max(x, goal), y);

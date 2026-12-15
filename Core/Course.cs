@@ -3,7 +3,12 @@ using System.Numerics;
 namespace Boom.Core;
 
 public enum Item { Ring, Post, Spring, Enemy, Spikes, Ice, Mist, Crystal, Crate, Chase, Encounter, Boost }
-public readonly record struct Marker(Item Kind, float X, float Height, string Name, float Lane = Run.ZERO, float Resume = Run.ZERO);
+public readonly record struct PickupArea(Vector2 Min, Vector2 Max)
+{
+    public bool Contains(Vector3 p) => p.X >= Min.X && p.X <= Max.X && p.Y >= Min.Y && p.Y <= Max.Y;
+}
+
+public readonly record struct Marker(Item Kind, float X, float Height, string Name, float Lane = Run.ZERO, float Resume = Run.ZERO, PickupArea? Pickup = null);
 public readonly record struct Controls(float Axis, bool Jump, bool Dash = false, bool Toggle = false, float Side = Run.ZERO);
 
 public sealed class Course
@@ -16,6 +21,7 @@ public sealed class Course
     private readonly Vector3[] _path;
     private readonly ILookup<int, int> _buckets;
     public IReadOnlyList<Marker> Objects { get; }
+    public float Minimum => _coast == null ? ZERO : Math.Min(ZERO, _coast.Left - _path[ZERO].X);
     public float Length => _distances[^ONE];
     private readonly float[] _distances;
     public bool FreeSide { get; }
@@ -58,7 +64,10 @@ public sealed class Course
 
     public Vector3 Position(float x)
     {
-        var distance = Math.Clamp(x, ZERO, Length);
+        var distance = Math.Clamp(x, Minimum, Length);
+        if (distance < ZERO)
+            return _path[ZERO] + Vector3.UnitX * distance;
+
         var index = Array.BinarySearch(_distances, distance);
         if (index >= ZERO)
             return _path[index];
@@ -119,7 +128,7 @@ public sealed class Course
         var next = run with
         {
             Boost = Math.Max(ZERO, run.Boost - ONE),
-            X = Math.Clamp(run.X + axis * speed / FPS, ZERO, Length),
+            X = Math.Clamp(run.X + axis * speed / FPS, Minimum, Length),
             Jumps = jumps, Guard = Math.Max(ZERO, run.Guard - ONE),
             Ticks = run.Ticks + ONE, Fire = input.Toggle != run.Fire,
             Lane = FreeSide ? lane : ZERO, FacingLeft = axis == ZERO ? run.FacingLeft : axis < ZERO
@@ -137,9 +146,17 @@ public sealed class Course
     private Run _Touch(Run previous, Run run, Controls input, int index)
     {
         var marker = Objects[index];
-        if (Math.Abs(marker.X - run.X) > WIDTH || run.Taken(index))
+        if (run.Taken(index))
             return run;
 
+        if (marker.Pickup is { } area)
+            return area.Contains(Feet(run)) ? run.Take(index) with { Rings = run.Rings + ONE } : run;
+
+        return Math.Abs(marker.X - run.X) > WIDTH ? run : _Interact(previous, run, input, marker, index);
+    }
+
+    private Run _Interact(Run previous, Run run, Controls input, Marker marker, int index)
+    {
         if (_coast != null && Math.Abs(Feet(run).Y - Position(marker.X).Y - marker.Height) > REACH)
             return run;
 

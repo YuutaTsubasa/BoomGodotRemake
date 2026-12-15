@@ -16,6 +16,7 @@ internal sealed partial class StageView
     private readonly Course _course;
     private readonly bool _coast;
     private Vector3 _center;
+    private float _look = LOOK;
     private int _tick;
     private bool _stopped;
     private string? _collected;
@@ -122,7 +123,9 @@ internal sealed partial class StageView
         _hero.Position = new(feet.X, feet.Y, feet.Z);
         _hero.Rotation = Vector3.Up * (run.FacingLeft ? Mathf.Pi / TWO : -Mathf.Pi / TWO);
         var lift = _coast ? Math.Min(run.Height / TWO, UP) : run.Height / TWO;
-        var target = _hero.Position + new Vector3(LOOK, UP - lift, Z);
+        var ahead = _coast && run.FacingLeft ? -LOOK : LOOK;
+        _look = _first ? ahead : Mathf.Lerp(_look, ahead, FOLLOW);
+        var target = _hero.Position + new Vector3(_look, UP - lift, Z);
         const float CLOSE = 14, LIMIT = 2, MAX_LAG = 2;
         _camera.Near = CLOSE;
         var center = _first ? target : _center.Lerp(target, FOLLOW);
