@@ -97,7 +97,7 @@ public partial class Main
         var track = _library.Track;
         var path = Enumerable.Range(FIRST, COUNT + STEP)
             .Select(i => track.Position(i * track.Length / COUNT)).ToArray();
-        var points = path.Select(p => track.FreeSide ? new Vector2(p.X, p.Z) : new Vector2(p.X, -p.Y)).ToArray();
+        var points = path.Select(p => track.AllowsLateralMovement ? new Vector2(p.X, p.Z) : new Vector2(p.X, -p.Y)).ToArray();
         var left = points.Min(p => p.X);
         var top = points.Min(p => p.Y);
         var width = Math.Max(STEP, points.Max(p => p.X) - left);

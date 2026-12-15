@@ -149,7 +149,7 @@ public partial class Main : Control
         {
             const string DOWN = "ui_down", UP = "ui_up";
             var horizontal = Input.GetAxis(LEFT, RIGHT);
-            var forward = _library.Track.FreeSide ? Input.GetAxis(DOWN, UP) : horizontal;
+            var forward = _library.Track.AllowsLateralMovement ? Input.GetAxis(DOWN, UP) : horizontal;
             _library.Tick(new Controls(forward, _jump, Dash, _toggle, horizontal));
             _toggle = false;
         }

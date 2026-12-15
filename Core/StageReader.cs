@@ -23,7 +23,7 @@ public static class StageReader
     private const string BEACH = "ShatteredCrystal.json", FOREST = "Actors.dat", COLLISION = "Collision.dat";
     private const string TELEPORT = "INST_Teleporter", CRATER = "INST_CraterKodiak", NAME = "name";
     private const string NODES = "nodes", MATRIX = "matrix", SPAWN = "spawn";
-    private const int ZERO = 0, ONE = 1, GLB_HEADER = 12, MY = 13, MZ = 14;
+    private const int GLB_HEADER_BYTES = 12, TRANSLATION_X = 12, TRANSLATION_Y = 13, TRANSLATION_Z = 14;
     private const float DEPTH = 2, REACH = 6, WALKABLE = .15f, SPACING = .5f;
     private static readonly byte[] PLAYER = "Spawn_Player_Default"u8.ToArray();
     private static readonly (string Prefix, Item Kind)[] ACTORS =
@@ -57,10 +57,10 @@ public static class StageReader
     {
         const int MAX = 16777216;
         using var stream = new BinaryReader(File.OpenRead(file));
-        stream.BaseStream.Position = GLB_HEADER;
+        stream.BaseStream.Position = GLB_HEADER_BYTES;
         var length = stream.ReadInt32();
         stream.ReadInt32();
-        if (length is <= ZERO or > MAX)
+        if (length is <= 0 or > MAX)
             throw new InvalidDataException("Invalid scene header.");
 
         using var document = JsonDocument.Parse(stream.ReadBytes(length));
@@ -68,7 +68,7 @@ public static class StageReader
         {
             var matrix = node.GetProperty(MATRIX);
             return new Actor(node.GetProperty(NAME).GetString() ?? string.Empty,
-                new(matrix[GLB_HEADER].GetSingle(), matrix[MY].GetSingle()), matrix[MZ].GetSingle());
+                new(matrix[TRANSLATION_X].GetSingle(), matrix[TRANSLATION_Y].GetSingle()), matrix[TRANSLATION_Z].GetSingle());
         }).Where(actor => Math.Abs(actor.Z) < DEPTH).ToArray();
     }
 
@@ -81,7 +81,7 @@ public static class StageReader
     private static CoastEdge[] _Coast(JsonElement root)
     {
         const string LAYERS = "collisionLayers", EDGES = "edges", START = "start", END = "end", NORMAL = "normal";
-        return root.GetProperty(LAYERS)[ZERO].GetProperty(EDGES).EnumerateArray().Select(edge =>
+        return root.GetProperty(LAYERS)[0].GetProperty(EDGES).EnumerateArray().Select(edge =>
             new CoastEdge(_Point(edge.GetProperty(START)), _Point(edge.GetProperty(END)), _Point(edge.GetProperty(NORMAL)).Y)).ToArray();
     }
 
@@ -89,10 +89,10 @@ public static class StageReader
     {
         const string BODY = "body", RADIUS = "radius", SNAP = "groundSnap", WALK = "walkableNormal", HEIGHT = "height";
         const string TUNING = "tuning", TERMINAL = "terminalSpeed", PLATFORM = "INST_CrumblingPlatform";
-        const float WIDTH = 5;
+        const float WIDTH = 5, UPWARD_NORMAL = 1;
         var body = root.GetProperty(BODY);
         var platforms = actors.Where(a => a.Name.StartsWith(PLATFORM, StringComparison.Ordinal))
-            .Select(a => new CoastEdge(a.Point, a.Point + Vector2.UnitX * WIDTH, ONE));
+            .Select(a => new CoastEdge(a.Point, a.Point + Vector2.UnitX * WIDTH, UPWARD_NORMAL));
         return new([.. edges, .. platforms], body.GetProperty(RADIUS).GetSingle(), body.GetProperty(HEIGHT).GetSingle(),
             body.GetProperty(SNAP).GetSingle(),
             body.GetProperty(WALK).GetSingle(), root.GetProperty(TUNING).GetProperty(TERMINAL).GetSingle());
@@ -115,7 +115,7 @@ public static class StageReader
         const int OFFSET = 36, FIELD = sizeof(float);
         var data = File.ReadAllBytes(path);
         var index = data.AsSpan().LastIndexOf(PLAYER) - OFFSET;
-        if (index < ZERO)
+        if (index < 0)
             throw new InvalidDataException("Missing player spawn.");
 
         return new(BitConverter.ToSingle(data, index), BitConverter.ToSingle(data, index + FIELD));
@@ -125,15 +125,15 @@ public static class StageReader
     {
         const int VERSION = 2, KIND = 7, MAX = 10000, BOUNDS = 24, SKIP = 20, EXTRA = 28;
         using var stream = new BinaryReader(File.OpenRead(path));
-        if (stream.ReadInt32() != VERSION || stream.ReadInt32() < ONE || stream.ReadInt32() != KIND)
+        if (stream.ReadInt32() != VERSION || stream.ReadInt32() <= 0 || stream.ReadInt32() != KIND)
             throw new InvalidDataException("Unknown collision format.");
 
         var count = stream.ReadInt32();
-        if (count is <= ZERO or > MAX)
+        if (count is <= 0 or > MAX)
             throw new InvalidDataException("Invalid collision count.");
 
         stream.BaseStream.Position += BOUNDS;
-        return Enumerable.Range(ZERO, count).Select(_ =>
+        return Enumerable.Range(0, count).Select(_ =>
         {
             var start = new Vector2(stream.ReadSingle(), stream.ReadSingle());
             stream.ReadSingle();
@@ -151,7 +151,7 @@ public static class StageReader
         const float MAX = 5000;
         var end = actors.Single(a => a.Name.StartsWith(goal, StringComparison.Ordinal)).Point;
         var distance = end.X - start.X;
-        if (!float.IsFinite(distance) || distance is <= ZERO or > MAX)
+        if (!float.IsFinite(distance) || distance is <= 0 or > MAX)
             throw new InvalidDataException("Invalid route length.");
 
         var posts = actors.Where(a => a.Kind == Item.Post).Select(a => a.Point).Append(end).ToArray();
@@ -166,12 +166,13 @@ public static class StageReader
     private static Marker[] _Markers(Actor[] actors, Course guide, float start, float end,
         Dictionary<string, PickupArea>? pickups)
     {
+        const float CRYSTAL_HEIGHT = 1;
         var all = actors.Where(a => a.Kind != null && a.Point.X <= end && (a.Point.X >= start || a.Kind == Item.Ring))
             .Select(a => new Marker(a.Kind!.Value, a.Point.X - start,
-                a.Kind == Item.Crystal ? ONE : a.Point.Y - guide.Position(a.Point.X - start).Y, a.Name,
+                a.Kind == Item.Crystal ? CRYSTAL_HEIGHT : a.Point.Y - guide.Position(a.Point.X - start).Y, a.Name,
                 Pickup: a.Kind == Item.Ring ? pickups?[a.Name] : null)).ToArray();
-        var legacy = all.Where(m => m.X >= ZERO && (m.Kind == Item.Post || Math.Abs(m.Height) <= REACH)).ToArray();
-        var extra = all.Where(m => m.Pickup != null && (m.X < ZERO || Math.Abs(m.Height) > REACH));
+        var legacy = all.Where(m => m.X >= 0 && (m.Kind == Item.Post || Math.Abs(m.Height) <= REACH)).ToArray();
+        var extra = all.Where(m => m.Pickup != null && (m.X < 0 || Math.Abs(m.Height) > REACH));
         return [.. legacy, .. extra];
     }
 
@@ -180,23 +181,25 @@ public static class StageReader
         const int RADIUS = 10;
         const float RISE = 2;
         var source = path.ToArray();
-        var steep = Enumerable.Range(ONE, path.Length - ONE)
-            .Where(i => Math.Abs(source[i].Y - source[i - ONE].Y) > RISE).ToArray();
-        Array.ForEach(Enumerable.Range(ONE, path.Length - ONE).ToArray(), i =>
+        const int FIRST_POINT = 0;
+        var steep = Enumerable.Range(1, path.Length - 1)
+            .Where(i => Math.Abs(source[i].Y - source[i - 1].Y) > RISE).ToArray();
+        Array.ForEach(Enumerable.Range(1, path.Length - 1).ToArray(), i =>
         {
             if (!steep.Any(index => Math.Abs(i - index) <= RADIUS))
                 return;
 
-            path[i].Y = Enumerable.Range(i - RADIUS, RADIUS + RADIUS + ONE)
-                .Average(j => source[Math.Clamp(j, ZERO, path.Length - ONE)].Y);
+            path[i].Y = Enumerable.Range(i - RADIUS, RADIUS + RADIUS + 1)
+                .Average(j => source[Math.Clamp(j, FIRST_POINT, path.Length - 1)].Y);
         });
     }
 
     private static Vector3[] _Trace(Vector2 start, Vector2 end, CoastEdge[] edges, Vector2[] posts, int count)
     {
         const float WEIGHT = 4, SQUARED = 2;
-        Step[] previous = [new(start, ZERO, null)];
-        Array.ForEach(Enumerable.Range(ONE, count).ToArray(), index =>
+        const float INITIAL_COST = 0, PATH_DEPTH = 0;
+        Step[] previous = [new(start, INITIAL_COST, null)];
+        Array.ForEach(Enumerable.Range(1, count).ToArray(), index =>
         {
             var x = Math.Min(end.X, start.X + index * SPACING);
             var options = edges.Where(e => e.Up > WALKABLE && e.Covers(x)).Select(e => e.Height(x)).Distinct();
@@ -210,10 +213,10 @@ public static class StageReader
             }).ToArray();
         });
         var tail = previous.MinBy(step => step.Cost)!;
-        var path = new Vector3[count + ONE];
-        Array.ForEach(Enumerable.Range(ZERO, path.Length).Reverse().ToArray(), index =>
+        var path = new Vector3[count + 1];
+        Array.ForEach(Enumerable.Range(0, path.Length).Reverse().ToArray(), index =>
         {
-            path[index] = new(tail.Point, ZERO);
+            path[index] = new(tail.Point, PATH_DEPTH);
             tail = tail.Previous!;
         });
         return path;

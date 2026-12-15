@@ -29,7 +29,7 @@ internal sealed partial class StageView
     {
         _course = course;
         _coast = title == Title.ShatteredCrystal;
-        var scene = StageModel.Load(Path.Combine(folder, title + StageReader.EXTENSION), course.FreeSide);
+        var scene = StageModel.Load(Path.Combine(folder, title + StageReader.EXTENSION), course.AllowsLateralMovement);
         if (_coast)
             _ClearLane(scene);
 
@@ -38,7 +38,7 @@ internal sealed partial class StageView
         _crystalHero = _coast && File.Exists(native);
         _hero = _crystalHero ? StageModel.Load(native) : _Fallback(folder);
         _animator = _hero.FindChildren(ANY, ANIMATOR, true, false).OfType<AnimationPlayer>().FirstOrDefault();
-        _items = course.FreeSide ? _Tomb(scene, folder) : _Actors(scene);
+        _items = course.AllowsLateralMovement ? _Tomb(scene, folder) : _Actors(scene);
         _camera.Environment = new Godot.Environment
         {
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
@@ -138,7 +138,7 @@ internal sealed partial class StageView
 
     public void Display(Run run, bool dash)
     {
-        if (_course.FreeSide)
+        if (_course.AllowsLateralMovement)
             _Follow(run, _Point(run.X));
         else
             _Side(run);
@@ -221,7 +221,7 @@ internal sealed partial class StageView
             { Phase: Page.Outro or Page.Results } => StageModel.CLEAR,
             { Height: > ZERO } => StageModel.AIR,
             _ when _stopped => StageModel.IDLE,
-            _ when _course.FreeSide && (Input.IsActionPressed(UP_KEY) || Input.IsActionPressed(DOWN_KEY)) => dash ? StageModel.DASH : StageModel.RUN,
+            _ when _course.AllowsLateralMovement && (Input.IsActionPressed(UP_KEY) || Input.IsActionPressed(DOWN_KEY)) => dash ? StageModel.DASH : StageModel.RUN,
             _ when !Input.IsActionPressed(Main.LEFT) && !Input.IsActionPressed(Main.RIGHT) => StageModel.IDLE,
             _ when dash => StageModel.DASH,
             _ => StageModel.RUN

@@ -84,7 +84,7 @@ public partial class Main
             Page.Map => [(ENTER, State.Run.Cleared ? REPLAY : BEGIN), (ESC, SAVE)],
             Page.Chase or Page.Encounter or Page.Movie or Page.Outro => [(ENTER, SKIP), (ESC, SAVE)],
             Page.Results => [(ENTER, MAP), (ESC, SAVE)],
-            Page.Playing when _library.Track.FreeSide =>
+            Page.Playing when _library.Track.AllowsLateralMovement =>
                 [(STEER, RUN), (SPACE, JUMP), (SHIFT, DASH), (ESC, SAVE)],
             Page.Playing when State.Game == Title.FireAndIce =>
                 [(ARROWS, MOVE), (SPACE, JUMP), (SHIFT, DASH), (ELEMENT, SWITCH), (ESC, SAVE)],
