@@ -107,7 +107,6 @@ internal sealed class Panorama(Title game)
     public void Display(Session state)
     {
         var preview = state.Page is Page.Library or Page.Start;
-        _title?.Display(state.Page, state.Game == game);
         var background = preview ? _title?.Landscape ?? _player?.GetVideoTexture() : _slots?.GetVideoTexture();
         var texture = background ?? _poster;
         _material.SetShaderParameter(HAS_MEDIA, texture != null && state.Page != Page.Playing);
@@ -117,8 +116,9 @@ internal sealed class Panorama(Title game)
         _material.SetShaderParameter(TYPE, (int)state.Page);
     }
 
-    public void Layout(Rect2 area, bool show)
+    public void Layout(Rect2 area, bool show, Page page)
     {
+        _title?.Display(page, show);
         Surface.Visible = show;
         Surface.Position = area.Position;
         Surface.Size = area.Size;

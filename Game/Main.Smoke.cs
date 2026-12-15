@@ -42,6 +42,7 @@ public partial class Main
 
     private void _Exercise(Title title)
     {
+        _CheckPanelTransition(title);
         _Press(ACCEPT);
         if (State.Game != title || State.Page != Page.Start)
             throw new InvalidOperationException("Game selection failed.");
@@ -73,6 +74,46 @@ public partial class Main
         _Finish();
         _Press(BACK);
         _Press(RIGHT);
+    }
+
+    private void _CheckPanelTransition(Title title)
+    {
+        const float STEP = .12f, SETTLE = 1;
+        var panel = _panels[(int)title].Surface;
+        _Press(LEFT);
+        _Layout(SETTLE);
+        var initial = panel.Size.X;
+        using var click = new InputEventMouseButton
+        {
+            ButtonIndex = MouseButton.Left, Pressed = true, Position = panel.GetRect().GetCenter()
+        };
+        GetViewport().PushInput(click, true);
+        _Layout(STEP);
+        var opening = panel.Size.X;
+        if (State.Page != Page.Start || opening <= initial || opening >= WIDTH || _panels.Any(p => !p.Surface.Visible))
+            throw new InvalidOperationException("Library panels should animate into the start screen.");
+
+        _Layout(SETTLE);
+        if (panel.GetRect() != SCREEN || _panels.Any(p => p.Surface.Visible != (p.Game == title)))
+            throw new InvalidOperationException("Only the selected title should fill the screen.");
+
+        click.ButtonIndex = MouseButton.Right;
+        click.Position = panel.GetRect().GetCenter();
+        GetViewport().PushInput(click, true);
+        _Layout(STEP);
+        var closing = panel.Size.X;
+        if (State.Page != Page.Library || closing <= initial || closing >= WIDTH || _panels.Any(p => !p.Surface.Visible))
+            throw new InvalidOperationException("Returning should animate back to three panels.");
+
+        _Press(ACCEPT);
+        _Layout(STEP);
+        if (panel.Size.X <= closing || panel.Size.X >= WIDTH)
+            throw new InvalidOperationException("Reopening should reverse the current transition.");
+
+        _Press(BACK);
+        _Layout(SETTLE);
+        if (panel.Size.X <= initial || panel.Size.X >= closing || _panels.Any(p => !p.Surface.Visible))
+            throw new InvalidOperationException("The clicked title should remain highlighted in the library.");
     }
 
     private void _CheckCoastDevices()

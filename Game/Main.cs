@@ -11,12 +11,15 @@ public partial class Main : Control
     private static readonly Rect2 SCREEN = new(Vector2.Zero, new Vector2(WIDTH, HEIGHT));
     private const float WIDTH = 1280, HEIGHT = 720, HALF = 0.5f, TOP = 88, BOTTOM = 656;
     private const float ACTIVE = 0.42f, REST = (FULL_WIDTH_RATIO - ACTIVE) * HALF, SPEED = 8, GAP = 4;
+    private const float SLIDE_DURATION = .36f, SLIDE_START = 0;
     private const string SAVES = "user://slots", ERROR = "Save unavailable. Check the file and try again.";
     internal const string LEFT = "ui_left", RIGHT = "ui_right", ACCEPT = "ui_accept", BACK = "ui_cancel";
     private static readonly Title[] TITLES = Enum.GetValues<Title>();
     private static readonly int[] SLOTS = Enumerable.Range(0, Session.SLOTS).ToArray();
     private readonly Panorama[] _panels = new Panorama[TITLES.Length];
     private readonly float[] _widths = Enumerable.Repeat(WIDTH / TITLES.Length, TITLES.Length).ToArray();
+    private readonly Rect2[] _slideFrom = new Rect2[TITLES.Length];
+    private float _slideTime;
     private readonly string[] _previews = new string[Session.SLOTS];
     private readonly bool[] _used = new bool[Session.SLOTS];
     private Page? _lastPage;
@@ -33,6 +36,7 @@ public partial class Main : Control
 
     public override void _Ready()
     {
+        MouseFilter = MouseFilterEnum.Ignore;
         GetTree().AutoAcceptQuit = false;
         _library = new Library(new Saves(ProjectSettings.GlobalizePath(_SaveDirectory())),
             title => Media ? StageReader.Read(StageDirectory, title) : Course.Practice());
@@ -62,6 +66,7 @@ public partial class Main : Control
         if (_lastPage == session.Page)
             return;
 
+        _BeginSlide(session.Page);
         _lastPage = session.Page;
         _error = null;
         if (session.Page == Page.Slots)
@@ -123,23 +128,51 @@ public partial class Main : Control
         QueueRedraw();
     }
 
+    private void _BeginSlide(Page page)
+    {
+        _slideTime = SLIDE_DURATION;
+        if ((_lastPage, page) is not ((Page.Library, Page.Start) or (Page.Start, Page.Library)))
+            return;
+
+        Array.ForEach(_panels, panel => _slideFrom[(int)panel.Game] = panel.Surface.GetRect());
+        _slideTime = SLIDE_START;
+    }
+
+    private Rect2 _PanelArea(Title title, Rect2 card, float slide)
+    {
+        const float COLLAPSED = 0;
+        var target = card;
+        if (State.Page != Page.Library)
+        {
+            var edge = title < State.Game ? SCREEN_LEFT : WIDTH;
+            target = title == State.Game ? SCREEN : new Rect2(edge, SCREEN_TOP, COLLAPSED, HEIGHT);
+        }
+
+        if (_slideTime >= SLIDE_DURATION)
+            return target;
+
+        var from = _slideFrom[(int)title];
+        return new Rect2(from.Position.Lerp(target.Position, slide), from.Size.Lerp(target.Size, slide));
+    }
+
     private void _Layout(float delta)
     {
         const float OPENING = 0.6f;
         const float HOLD = 0, FULL_BLEND = 1, NO_DIVIDER = 0;
         var x = SCREEN_LEFT;
-        var library = State.Page == Page.Library;
+        _slideTime = Mathf.Min(_slideTime + delta, SLIDE_DURATION);
+        var slide = Mathf.SmoothStep(SLIDE_START, SLIDE_DURATION, _slideTime);
         var blend = _time < OPENING ? HOLD : FULL_BLEND - Mathf.Exp(-SPEED * delta);
         Array.ForEach(TITLES, title =>
         {
             var index = (int)title;
             var target = WIDTH * (title == State.Game ? ACTIVE : REST);
-            var w = Mathf.Lerp(_widths[index], target, blend);
+            var w = State.Page == Page.Library ? Mathf.Lerp(_widths[index], target, blend) : target;
             _widths[index] = w;
             var divider = index == TITLES.Length - 1 ? NO_DIVIDER : GAP;
-            var area = library ? new Rect2(x, SCREEN_TOP, w - divider, HEIGHT) : SCREEN;
+            var area = _PanelArea(title, new Rect2(x, SCREEN_TOP, w - divider, HEIGHT), slide);
+            _panels[index].Layout(area, _stage == null && area.Size.X > 0, State.Page);
             _panels[index].Advance(delta);
-            _panels[index].Layout(area, _stage == null && (library || title == State.Game));
             x += w;
         });
     }

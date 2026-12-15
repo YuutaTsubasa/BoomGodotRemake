@@ -109,14 +109,14 @@ internal sealed class HandheldTitle
         camera.Position = new(CAMERA_X, y, DISTANCE);
     }
 
-    public void Display(Page page, bool selected)
+    public void Display(Page page, bool show)
     {
-        var visible = page == Page.Library || page == Page.Start && selected;
+        var visible = show && page is Page.Library or Page.Start;
         _island.RenderTargetUpdateMode = visible ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
         if (_files == null)
             return;
 
-        var files = selected && page is Page.Slots or Page.ConfirmDelete;
+        var files = show && page is Page.Slots or Page.ConfirmDelete;
         _files.RenderTargetUpdateMode = files ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
