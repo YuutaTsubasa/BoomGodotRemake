@@ -5,16 +5,16 @@ namespace Boom.Tests;
 [TestClass]
 public sealed class SessionTests
 {
-    private const int FIRST = 0, SECOND = 1, LAST = 2, STEPS = 40;
+    private const int FIRST_SLOT = 0, SECOND_SLOT = 1, LAST_SLOT = 2, NEXT = 1, STEPS = 40;
     private const float RIGHT = 1;
     private static readonly Session INITIAL = Session.INITIAL;
 
     [TestMethod]
     public void CarouselWrapsAndBackPreservesSelection()
     {
-        var last = INITIAL.Move(-SECOND);
+        var last = INITIAL.Move(-NEXT);
         Assert.AreEqual(Title.FireAndIce, last.Game);
-        Assert.AreEqual(INITIAL, last.Move(SECOND));
+        Assert.AreEqual(INITIAL, last.Move(NEXT));
         Assert.AreEqual(Page.Start, last.Accept().Page);
         Assert.AreEqual(Page.Slots, last.Accept().Accept().Page);
         Assert.AreEqual(last, last.Accept().Accept().Back().Back());
@@ -24,9 +24,9 @@ public sealed class SessionTests
     public void SlotSelectionWrapsIndependently()
     {
         var slots = INITIAL.Accept().Accept();
-        Assert.AreEqual(LAST, slots.Move(-SECOND).Slot);
-        Assert.AreEqual(FIRST, slots.Move(-SECOND).Move(SECOND).Slot);
-        Assert.AreEqual(INITIAL.Game, slots.Move(SECOND).Game);
+        Assert.AreEqual(LAST_SLOT, slots.Move(-NEXT).Slot);
+        Assert.AreEqual(FIRST_SLOT, slots.Move(-NEXT).Move(NEXT).Slot);
+        Assert.AreEqual(INITIAL.Game, slots.Move(NEXT).Game);
     }
 
     [TestMethod]
@@ -38,29 +38,29 @@ public sealed class SessionTests
         store.Changed += changes.Add;
         store.Accept();
         store.Accept();
-        store.Move(SECOND);
+        store.Move(NEXT);
         store.Accept();
         store.Accept();
-        Array.ForEach(Enumerable.Range(FIRST, STEPS).ToArray(), _ => store.Tick(RIGHT, false));
+        Array.ForEach(Enumerable.Range(0, STEPS).ToArray(), _ => store.Tick(RIGHT, false));
         store.Tick(RIGHT, true);
         var playing = store.Current;
-        Assert.IsGreaterThan(FIRST, playing.Run.X);
-        Assert.IsGreaterThan(FIRST, playing.Run.Height);
-        Assert.IsGreaterThan(FIRST, playing.Run.Rings);
+        Assert.IsGreaterThan(Run.NEW.X, playing.Run.X);
+        Assert.IsGreaterThan(Run.NEW.Height, playing.Run.Height);
+        Assert.IsGreaterThan(Run.NEW.Rings, playing.Run.Rings);
         store.Back();
         Assert.AreEqual(Page.Library, changes.Last().Page);
         var other = new Library(new Saves(directory));
         other.Accept();
         other.Accept();
-        Assert.IsNull(other.Preview(FIRST));
-        other.Move(SECOND);
+        Assert.IsNull(other.Preview(FIRST_SLOT));
+        other.Move(NEXT);
         other.Accept();
         Assert.AreEqual(playing, other.Current);
         other.Back();
-        other.Move(SECOND);
+        other.Move(NEXT);
         other.Accept();
         other.Accept();
-        Assert.IsNull(other.Preview(SECOND));
+        Assert.IsNull(other.Preview(SECOND_SLOT));
     }
 
     [TestMethod]
@@ -73,17 +73,17 @@ public sealed class SessionTests
         store.RequestDelete();
         Assert.AreEqual(Page.Slots, store.Current.Page);
         saves.Write(store.Current.Key, Run.NEW);
-        saves.Write(new(store.Current.Game, SECOND), Run.NEW);
+        saves.Write(new(store.Current.Game, SECOND_SLOT), Run.NEW);
         store.RequestDelete();
         Assert.AreEqual(Page.ConfirmDelete, store.Current.Page);
         store.Back();
-        Assert.AreEqual(Run.NEW, store.Preview(FIRST));
+        Assert.AreEqual(Run.NEW, store.Preview(FIRST_SLOT));
         store.RequestDelete();
-        store.Move(SECOND);
+        store.Move(NEXT);
         store.Accept();
         Assert.AreEqual(Page.Slots, store.Current.Page);
-        Assert.IsNull(store.Preview(FIRST));
-        Assert.AreEqual(Run.NEW, store.Preview(SECOND));
+        Assert.IsNull(store.Preview(FIRST_SLOT));
+        Assert.AreEqual(Run.NEW, store.Preview(SECOND_SLOT));
     }
 
     [TestMethod]

@@ -14,8 +14,7 @@ public readonly record struct Crop(int X, int Y, int Width, int Height, bool Clo
 
     public bool Fits(int width, int height)
     {
-        const int ZERO = 0;
-        return X >= ZERO && Y >= ZERO && Width > ZERO && Height > ZERO && X <= width - Width && Y <= height - Height;
+        return X >= 0 && Y >= 0 && Width > 0 && Height > 0 && X <= width - Width && Y <= height - Height;
     }
 }
 
@@ -44,14 +43,14 @@ public static class TextureData
 
     public static byte[] Untile(byte[] pixels, int width)
     {
-        const int FIRST = 0, SECOND = 2;
+        const int MORTON_Y_MULTIPLIER = 2;
         var result = new byte[pixels.Length];
-        Array.ForEach(Enumerable.Range(FIRST, pixels.Length / RGBA).ToArray(), index =>
+        Array.ForEach(Enumerable.Range(0, pixels.Length / RGBA).ToArray(), index =>
         {
             var x = index % width;
             var y = index / width;
             var tile = (y / TILE * (width / TILE) + x / TILE) * AREA;
-            var source = tile + _Spread(x % TILE) + SECOND * _Spread(y % TILE);
+            var source = tile + _Spread(x % TILE) + MORTON_Y_MULTIPLIER * _Spread(y % TILE);
             var color = BinaryPrimitives.ReadUInt32LittleEndian(pixels.AsSpan(source * RGBA));
             BinaryPrimitives.WriteUInt32BigEndian(result.AsSpan(index * RGBA), color);
         });
@@ -60,7 +59,10 @@ public static class TextureData
 
     private static int _Spread(int x)
     {
-        const int TWO = 2, FOUR = 4, SIXTEEN = 16;
-        return x % TWO + x / TWO % TWO * FOUR + x / FOUR * SIXTEEN;
+        const int BIT_RADIX = 2, QUADRANT_PIXELS = 4, BLOCK_PIXELS = 16;
+        var lowBit = x % BIT_RADIX;
+        var middleBit = x / BIT_RADIX % BIT_RADIX;
+        var highBit = x / (BIT_RADIX * BIT_RADIX);
+        return lowBit + middleBit * QUADRANT_PIXELS + highBit * BLOCK_PIXELS;
     }
 }

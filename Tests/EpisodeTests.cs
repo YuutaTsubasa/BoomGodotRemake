@@ -5,7 +5,6 @@ namespace Boom.Tests;
 [TestClass]
 public sealed class EpisodeTests
 {
-    private const int ZERO = 0, ONE = 1;
     private static readonly Session SLOTS = Session.INITIAL.Accept().Accept();
 
     [TestMethod]
@@ -25,12 +24,13 @@ public sealed class EpisodeTests
     [TestMethod]
     public void OldEntryPagesResumeWithoutASecondPrompt()
     {
+        const int BEST_TICKS = 1;
         var map = SLOTS.Accept(Run.NEW with { Phase = Page.Map });
         Assert.AreEqual(Page.Movie, map.Page);
-        var briefing = SLOTS.Accept(Run.NEW with { Phase = Page.Briefing, Cleared = true, Best = ONE });
+        var briefing = SLOTS.Accept(Run.NEW with { Phase = Page.Briefing, Cleared = true, Best = BEST_TICKS });
         Assert.AreEqual(Page.Playing, briefing.Page);
         Assert.AreEqual(Page.Playing, briefing.Run.Phase);
-        Assert.AreEqual(ONE, briefing.Run.Best);
+        Assert.AreEqual(BEST_TICKS, briefing.Run.Best);
     }
 
     [TestMethod]
@@ -50,14 +50,15 @@ public sealed class EpisodeTests
     [TestMethod]
     public void ResultsReturnToMapAndReplayPreservesCompletion()
     {
-        var run = Run.NEW with { Phase = Page.Outro, Cleared = true, Rings = ONE };
+        const int COLLECTED_RINGS = 1;
+        var run = Run.NEW with { Phase = Page.Outro, Cleared = true, Rings = COLLECTED_RINGS };
         var results = SLOTS.Accept(run).Accept();
         Assert.AreEqual(Page.Results, results.Page);
         var map = results.Accept();
         Assert.AreEqual(Page.Map, map.Page);
         var replay = map.Accept().Accept();
         Assert.AreEqual(Page.Playing, replay.Page);
-        Assert.AreEqual(ZERO, replay.Run.Rings);
+        Assert.AreEqual(Run.NEW.Rings, replay.Run.Rings);
         Assert.IsTrue(replay.Run.Cleared);
     }
 }

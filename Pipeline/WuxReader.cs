@@ -17,7 +17,8 @@ public sealed class WuxReader
     private const int SECTOR = 32768, SECTORS_PER_BLOCK = 2, HASH_AREA = 1024;
     private const int BLOCK = SECTOR * SECTORS_PER_BLOCK, PAYLOAD = BLOCK - HASH_AREA;
     private const int HEADER = 32, SECTOR_FIELD = 8, SIZE_FIELD = 16, ENTRY = 4, LIMIT = 1000000;
-    private const int ZERO = 0, ONE = 1, KEY_SIZE = 16, TITLE_KEY = 447, TITLE_ID = 476, ID_SIZE = 8;
+    private const int FILE_START = 0, BLOCK_START = 0;
+    private const int KEY_SIZE = 16, TITLE_KEY = 447, TITLE_ID = 476, ID_SIZE = 8;
     private const int HASH_SIZE = 20, HASH_COUNT = 16;
     private static readonly byte[] MAGIC = "WUX0"u8.ToArray(), EMPTY_IV = new byte[KEY_SIZE];
     private readonly Stream _stream;
@@ -34,25 +35,25 @@ public sealed class WuxReader
         _layout = layout;
         _stream = stream;
         _map = _ReadTable();
-        _base = (HEADER + _map.Length + SECTOR - ONE) / SECTOR * SECTOR;
+        _base = (HEADER + _map.Length + SECTOR - 1) / SECTOR * SECTOR;
         _key = _ReadTitleKey(discKey, commonKey);
     }
 
     public byte[] Read(long offset, int length)
     {
-        if (offset < ZERO || offset >= (long)LIMIT * PAYLOAD || length < ONE || length > Reference.MAX_BYTES)
+        if (offset < 0 || offset >= (long)LIMIT * PAYLOAD || length <= 0 || length > Reference.MAX_BYTES)
             throw new InvalidDataException("Invalid WUX byte range.");
 
         var first = (int)(offset / PAYLOAD);
         var skip = (int)(offset % PAYLOAD);
-        var count = (skip + length + PAYLOAD - ONE) / PAYLOAD;
+        var count = (skip + length + PAYLOAD - 1) / PAYLOAD;
         var result = new byte[length];
         using var aes = Aes.Create();
         aes.Key = _key;
         Array.ForEach(Enumerable.Range(first, count).ToArray(), index =>
         {
             var bytes = _ReadBlock(aes, index);
-            var start = index == first ? skip : ZERO;
+            var start = index == first ? skip : BLOCK_START;
             var target = (index - first) * PAYLOAD - skip + start;
             var size = Math.Min(PAYLOAD - start, length - target);
             bytes.AsSpan(start, size).CopyTo(result.AsSpan(target));
@@ -63,13 +64,13 @@ public sealed class WuxReader
     private byte[] _ReadTable()
     {
         Span<byte> header = stackalloc byte[HEADER];
-        _stream.Position = ZERO;
+        _stream.Position = FILE_START;
         _stream.ReadExactly(header);
         if (!header.StartsWith(MAGIC) || BinaryPrimitives.ReadInt32LittleEndian(header[SECTOR_FIELD..]) != SECTOR)
             throw new InvalidDataException("Expected a WUX image with 32 KiB sectors.");
 
         var size = BinaryPrimitives.ReadInt64LittleEndian(header[SIZE_FIELD..]);
-        if (size <= ZERO || size > (long)LIMIT * SECTOR || size % SECTOR != ZERO)
+        if (size <= 0 || size > (long)LIMIT * SECTOR || size % SECTOR != 0)
             throw new InvalidDataException("Invalid WUX logical size.");
 
         var map = new byte[size / SECTOR * ENTRY];
@@ -82,7 +83,7 @@ public sealed class WuxReader
 
     private void _Sector(long logical, Span<byte> output)
     {
-        if (logical < ZERO || logical >= _map.Length / ENTRY)
+        if (logical < 0 || logical >= _map.Length / ENTRY)
             throw new InvalidDataException("Sector outside WUX table.");
 
         var physical = BinaryPrimitives.ReadUInt32LittleEndian(_map.AsSpan((int)logical * ENTRY));
@@ -98,7 +99,7 @@ public sealed class WuxReader
     {
         var previous = new byte[SECTOR];
         var current = new byte[SECTOR];
-        _Sector(_layout.TicketSector - ONE, previous);
+        _Sector(_layout.TicketSector - 1, previous);
         _Sector(_layout.TicketSector, current);
         using var aes = Aes.Create();
         aes.Key = disc;
@@ -113,9 +114,9 @@ public sealed class WuxReader
     {
         var data = new byte[BLOCK];
         var sector = _layout.ClusterSector + (long)index * SECTORS_PER_BLOCK;
-        _Sector(sector, data.AsSpan(ZERO, SECTOR));
-        _Sector(sector + ONE, data.AsSpan(SECTOR));
-        var hashes = aes.DecryptCbc(data.AsSpan(ZERO, HASH_AREA), EMPTY_IV, PaddingMode.None);
+        _Sector(sector, data.AsSpan(BLOCK_START, SECTOR));
+        _Sector(sector + 1, data.AsSpan(SECTOR));
+        var hashes = aes.DecryptCbc(data.AsSpan(BLOCK_START, HASH_AREA), EMPTY_IV, PaddingMode.None);
         var iv = hashes.AsSpan(index % HASH_COUNT * HASH_SIZE, KEY_SIZE);
         return aes.DecryptCbc(data.AsSpan(HASH_AREA), iv, PaddingMode.None);
     }
